@@ -193,7 +193,9 @@ class BookFragment : Fragment() {
                 append(getString(R.string.route_endpoints,
                     requireContext().placeName(Catalog.places[draft.pickup]),
                     requireContext().placeName(Catalog.places[draft.destination])))
-                append("\n\n").append(getString(state.message))
+                if (trip == null || trip.status == "SEARCHING" || state.message != R.string.booking_submitted) {
+                    append("\n\n").append(getString(state.message))
+                }
                 if (!trip?.driver.isNullOrBlank()) append("\n").append(getString(R.string.driver_name, trip?.driver))
                 if (!trip?.note.isNullOrBlank()) append("\n").append(trip?.note)
                 append("\n\n").append(getString(R.string.request_id, state.id))
