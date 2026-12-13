@@ -20,7 +20,9 @@ class AccountFragment:Fragment() {
         val large=b.largeText
         val sample=b.sample
         render={on->large.isChecked=on;sample.textSize=if(on) 22f else 16f}
-        large.setOnCheckedChangeListener {_,on->model.large(on)}
+        large.setOnCheckedChangeListener { _, on ->
+            if (on != model.largeText.value) model.large(on)
+        }
         b.signOut.setOnClickListener { app.auth.signOut() }
         return b.root
     }
