@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_campus_paper"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <View
+        android:layout_width="42dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_campus_mint"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/rideTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityHeading="true"
+        android:text="Choose your ride"
+        android:textAppearance="@style/TextAppearance.CampusTaxi.Title" />
+
+    <TextView
+        android:id="@+id/rideSubtitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="16dp"
+        android:textColor="@color/campus_muted"
+        android:textSize="14sp" />
+
+    <RadioGroup
+        android:id="@+id/rideGroup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <RadioButton
+            android:id="@+id/standard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_campus_radio"
+            android:minHeight="64dp"
+            android:padding="12dp"
+            android:text="Standard"
+            android:textStyle="bold" />
+        <RadioButton
+            android:id="@+id/large"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_campus_radio"
+            android:minHeight="64dp"
+            android:padding="12dp"
+            android:text="Large"
+            android:textStyle="bold" />
+    </RadioGroup>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/confirmRide"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Confirm" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/keepRide"
+        style="@style/Widget.CampusTaxi.Link"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Keep previous selection" />
+</LinearLayout>

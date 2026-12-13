@@ -1,0 +1,328 @@
+package edu.kmu.campustaxi
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
+import android.widget.Spinner
+import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
+import edu.kmu.campustaxi.databinding.DialogBookingReviewBinding
+import edu.kmu.campustaxi.databinding.FragmentBookBinding
+import edu.kmu.campustaxi.databinding.SheetRideBinding
+import kotlinx.coroutines.launch
+import org.maplibre.android.MapLibre
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.LineString
+import org.maplibre.geojson.MultiLineString
+import org.maplibre.geojson.Point
+
+class BookFragment : Fragment() {
+    private val model: BookingModel by activityViewModels()
+    private var binding: FragmentBookBinding? = null
+    private var map: MapLibreMap? = null
+    private var lastMapState: Triple<Int, Int, List<Place>>? = null
+    private var lastMessage: String? = null
+
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, saved: Bundle?): View {
+        val context = requireContext()
+        MapLibre.getInstance(context)
+        val b = FragmentBookBinding.inflate(inflater, container, false)
+        binding = b
+        b.mapView.onCreate(saved)
+        b.mapView.getMapAsync { readyMap ->
+            if (binding !== b) return@getMapAsync
+            map = readyMap
+            readyMap.setStyle(Style.Builder().fromJson(mapStyle)) { style ->
+                if (binding !== b) return@setStyle
+                readyMap.cameraPosition = CameraPosition.Builder()
+                    .target(LatLng(35.8527, 128.4790)).zoom(14.4).build()
+                draw(model.state.value, style)
+            }
+        }
+
+        val draft = model.state.value.draft
+        bindSpinner(b.pickup, draft.pickup) { position ->
+            val current = model.state.value.draft
+            if (position != current.pickup) model.change(current.copy(pickup = position))
+        }
+        bindSpinner(b.destination, draft.destination) { position ->
+            val current = model.state.value.draft
+            if (position != current.destination) model.change(current.copy(destination = position))
+        }
+        b.minus.setOnClickListener {
+            val current = model.state.value.draft
+            model.change(current.copy(passengers = (current.passengers - 1).coerceAtLeast(1)))
+        }
+        b.plus.setOnClickListener {
+            val current = model.state.value.draft
+            model.change(current.copy(passengers = (current.passengers + 1).coerceAtMost(4)))
+        }
+        b.ride.setOnClickListener { chooseRide() }
+        b.preview.setOnClickListener { model.preview() }
+        b.book.setOnClickListener {
+            val state = model.state.value
+            if (state.id == null) reviewBooking(state) else model.book()
+        }
+        b.cancel.setOnClickListener {
+            val dialog = MaterialAlertDialogBuilder(context)
+                .setTitle("Cancel this ride?")
+                .setMessage("You can keep the ride or send a cancellation request. The dispatcher confirms the outcome.")
+                .setNegativeButton("Keep ride", null)
+                .setPositiveButton("Request cancellation") { _, _ -> model.cancel() }
+                .show()
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+                .setTextColor(ContextCompat.getColor(context, R.color.campus_error))
+        }
+        b.again.setOnClickListener { model.newBooking() }
+        return b.root
+    }
+
+    private fun bindSpinner(spinner: Spinner, selected: Int, onSelected: (Int) -> Unit) {
+        spinner.adapter = ArrayAdapter(
+            requireContext(), android.R.layout.simple_spinner_item, Catalog.places.map(Place::label)
+        ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        spinner.setSelection(selected)
+        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) =
+                onSelected(position)
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val b = requireNotNull(binding)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { model.state.collect { render(b, it) } }
+                launch { model.largeText.collect { b.status.textSize = if (it) 22f else 16f } }
+            }
+        }
+    }
+
+    private fun render(b: FragmentBookBinding, state: BookingState) {
+        val draft = state.draft
+        val trip = state.trip
+        val pending = state.id != null
+        val terminal = trip?.status in terminalStatuses
+        val route = state.route
+        val loadingRoute = state.busy && !pending && route == null && state.message == "Loading route..."
+        val submitting = state.busy && (pending || route != null)
+        val noRoute = state.message.startsWith("No route")
+        val interrupted = state.message.startsWith("Outcome uncertain")
+        val canEdit = !pending && !state.busy
+        b.journeyTitle.text = when (trip?.status) {
+            "ASSIGNED", "ARRIVING" -> "Your ride is on its way"
+            "IN_PROGRESS" -> "Enjoy the journey"
+            "COMPLETED" -> "You’ve arrived"
+            "CANCELLED" -> "Ride cancelled"
+            "NO_DRIVERS" -> "No drivers available"
+            else -> when {
+                pending -> "Finding your ride"
+                route != null || loadingRoute || noRoute -> "Plan your journey"
+                else -> "Where to today?"
+            }
+        }
+        b.journeySubtitle.text = if (pending || route != null || loadingRoute || noRoute)
+            "Keimyung University · Classroom demo" else "Choose your campus pickup and destination manually."
+        if (b.pickup.selectedItemPosition != draft.pickup) b.pickup.setSelection(draft.pickup)
+        if (b.destination.selectedItemPosition != draft.destination) b.destination.setSelection(draft.destination)
+        b.formFields.isVisible = !pending
+        b.count.text = "Passengers: ${draft.passengers} / 4"
+        b.ride.text = "Ride: ${rides[draft.ride].label}"
+        b.pickup.isEnabled = canEdit
+        b.destination.isEnabled = canEdit
+        b.minus.isEnabled = canEdit && draft.passengers > 1
+        b.plus.isEnabled = canEdit && draft.passengers < 4
+        b.ride.isEnabled = canEdit
+        b.preview.isEnabled = canEdit
+        b.preview.isVisible = !pending && route == null
+        b.preview.text = when {
+            loadingRoute -> "Calculating route"
+            noRoute -> "Try preview again"
+            else -> "Preview route"
+        }
+
+        b.quoteCard.isVisible = route != null && !pending
+        if (route != null) {
+            b.quote.text = money(fare(rides[draft.ride].base, route.metres))
+            b.quoteBody.text = "Demo ${route.metres / 1000.0} km · ${route.seconds / 60} min\nIllustrative line between the two stops"
+        }
+        b.statusCard.isVisible = pending || noRoute || loadingRoute || submitting ||
+            state.message.startsWith("Route failed")
+        b.statusCard.setBackgroundResource(when {
+            noRoute || interrupted -> R.drawable.bg_campus_warning
+            pending -> R.drawable.bg_campus_mint
+            else -> R.drawable.bg_campus_field
+        })
+        b.statusTitle.text = when {
+            loadingRoute -> "Finding your route…"
+            submitting -> "Sending your request…"
+            noRoute -> "No driving route found"
+            interrupted -> "Connection interrupted"
+            trip?.status == "COMPLETED" -> "Trip complete"
+            trip?.status == "CANCELLED" -> "Cancellation accepted"
+            trip?.status == "NO_DRIVERS" -> "No driver available"
+            trip?.status == "IN_PROGRESS" -> "Trip in progress"
+            trip?.status in setOf("ASSIGNED", "ARRIVING") -> "Your demo driver"
+            pending -> "Request received"
+            else -> "Route unavailable"
+        }
+        b.status.text = when {
+            loadingRoute -> "Checking the two selected campus stops."
+            noRoute -> "Choose a different pickup or destination and preview again."
+            !pending -> state.message
+            else -> buildString {
+                append("${Catalog.places[draft.pickup].label} → ${Catalog.places[draft.destination].label}")
+                append("\n\n").append(state.message)
+                if (!trip?.driver.isNullOrBlank()) append("\nDriver: ").append(trip?.driver)
+                if (!trip?.note.isNullOrBlank()) append("\n").append(trip?.note)
+                append("\n\nRequest ID: ").append(state.id)
+                append("\nLast received trip: ").append(trip?.status ?: "not received")
+            }
+        }
+        b.progress.isVisible = loadingRoute || submitting
+        b.book.text = if (pending) "Retry / reconcile" else "Review booking"
+        b.book.isVisible = !terminal && (pending || route != null)
+        b.book.isEnabled = !state.busy
+        b.cancel.isVisible = pending && canCancel(trip?.status ?: "SEARCHING")
+        b.cancel.isEnabled = !state.busy
+        b.again.isVisible = terminal
+        b.again.isEnabled = !state.busy
+        if (interrupted && lastMessage != state.message) {
+            Snackbar.make(b.root, "Connection interrupted. Your request ID is saved.", Snackbar.LENGTH_LONG)
+                .setBackgroundTint(ContextCompat.getColor(requireContext(), R.color.campus_ink))
+                .setActionTextColor(ContextCompat.getColor(requireContext(), R.color.campus_gold))
+                .setAction("Retry") { model.book() }
+                .show()
+        }
+        lastMessage = state.message
+        draw(state)
+    }
+
+    private fun draw(state: BookingState, style: Style? = map?.style) {
+        if (style == null) return
+        val start = Catalog.places[state.draft.pickup]
+        val end = Catalog.places[state.draft.destination]
+        val points = state.route?.points ?: if (state.id != null && start != end) listOf(start, end) else emptyList()
+        val mapState = Triple(state.draft.pickup, state.draft.destination, points)
+        if (lastMapState == mapState) return
+        lastMapState = mapState
+        val stops = mutableListOf(stop(start, "pickup"))
+        if (end != start) stops.add(stop(end, "destination"))
+        style.getSourceAs<GeoJsonSource>("stops")?.setGeoJson(FeatureCollection.fromFeatures(stops))
+        val source = style.getSourceAs<GeoJsonSource>("journey")
+        when {
+            points.size < 2 -> source?.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
+            MapConfig.DEMO -> source?.setGeoJson(demoLine(points.first(), points.last()))
+            else -> source?.setGeoJson(LineString.fromLngLats(points.map { Point.fromLngLat(it.lon, it.lat) }))
+        }
+    }
+
+    private fun stop(place: Place, role: String): Feature =
+        Feature.fromGeometry(Point.fromLngLat(place.lon, place.lat)).apply { addStringProperty("role", role) }
+
+    private fun demoLine(start: Place, end: Place): MultiLineString {
+        fun pointAt(fraction: Double) = Point.fromLngLat(
+            start.lon + (end.lon - start.lon) * fraction,
+            start.lat + (end.lat - start.lat) * fraction
+        )
+        val dashes = List(7) { index ->
+            listOf(pointAt(index / 6.65), pointAt((index + 0.65) / 6.65))
+        }
+        return MultiLineString.fromLngLats(dashes)
+    }
+
+    private fun chooseRide() {
+        val sheet = BottomSheetDialog(requireContext())
+        val b = SheetRideBinding.inflate(layoutInflater)
+        val draft = model.state.value.draft
+        var selected = draft.ride
+        b.rideSubtitle.text = "${Catalog.places[draft.pickup].label} → ${Catalog.places[draft.destination].label}"
+        b.standard.text = "Standard\nUp to 4 passengers · ${money(fare(rides[0].base, 1250))} demo"
+        b.large.text = "Large\nUp to 4 passengers · ${money(fare(rides[1].base, 1250))} demo"
+        b.rideGroup.check(if (selected == 0) R.id.standard else R.id.large)
+        b.rideGroup.setOnCheckedChangeListener { _, id -> selected = if (id == R.id.standard) 0 else 1 }
+        b.confirmRide.setOnClickListener {
+            if (selected != draft.ride) model.change(model.state.value.draft.copy(ride = selected))
+            sheet.dismiss()
+        }
+        b.keepRide.setOnClickListener { sheet.dismiss() }
+        sheet.setContentView(b.root)
+        sheet.show()
+        sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            ?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+    }
+
+    private fun reviewBooking(state: BookingState) {
+        val route = state.route ?: return
+        val draft = state.draft
+        val b = DialogBookingReviewBinding.inflate(layoutInflater)
+        b.locations.text = "Pickup\n${Catalog.places[draft.pickup].label}\n\nDestination\n${Catalog.places[draft.destination].label}"
+        b.details.text = "${rides[draft.ride].label} · ${draft.passengers} passenger(s)\nDemo ${route.seconds / 60} min · Simulated payment"
+        b.fare.text = money(fare(rides[draft.ride].base, route.metres))
+        MaterialAlertDialogBuilder(requireContext()).setTitle("Ready when you are")
+            .setView(b.root)
+            .setNegativeButton("Keep editing", null)
+            .setPositiveButton("Request ride") { _, _ -> model.book() }
+            .show()
+    }
+
+    override fun onStart() { super.onStart(); binding?.mapView?.onStart() }
+    override fun onResume() { super.onResume(); binding?.mapView?.onResume() }
+    override fun onPause() { binding?.mapView?.onPause(); super.onPause() }
+    override fun onStop() { binding?.mapView?.onStop(); super.onStop() }
+    override fun onLowMemory() { super.onLowMemory(); binding?.mapView?.onLowMemory() }
+
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        binding?.mapView?.onSaveInstanceState(out)
+    }
+
+    override fun onDestroyView() {
+        binding?.mapView?.onDestroy()
+        binding = null
+        map = null
+        lastMapState = null
+        lastMessage = null
+        super.onDestroyView()
+    }
+
+    private val mapStyle = """
+        {
+          "version": 8,
+          "sources": {
+            "osm": {"type":"raster","tiles":["${MapConfig.TILE}"],"tileSize":256,"attribution":"© OpenStreetMap contributors"},
+            "journey": {"type":"geojson","data":{"type":"FeatureCollection","features":[]}},
+            "stops": {"type":"geojson","data":{"type":"FeatureCollection","features":[]}}
+          },
+          "layers": [
+            {"id":"background","type":"background","paint":{"background-color":"#EDF1EA"}},
+            {"id":"base","type":"raster","source":"osm"},
+            {"id":"journey-border","type":"line","source":"journey","paint":{"line-color":"#FFFFFF","line-width":8}},
+            {"id":"journey-line","type":"line","source":"journey","paint":{"line-color":"#38645C","line-width":4}},
+            {"id":"stop-markers","type":"circle","source":"stops","paint":{
+              "circle-radius":9,"circle-stroke-width":3,"circle-stroke-color":"#FFFFFF",
+              "circle-color":["match",["get","role"],"pickup","#38645C","#E8C572"]
+            }}
+          ]
+        }
+    """.trimIndent()
+}

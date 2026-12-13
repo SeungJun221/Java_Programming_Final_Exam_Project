@@ -1,0 +1,68 @@
+<resources>
+    <style name="Theme.CampusTaxi" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/campus_green</item>
+        <item name="colorPrimaryVariant">@color/campus_ink</item>
+        <item name="colorSecondary">@color/campus_green</item>
+        <item name="colorSurface">@color/campus_paper</item>
+        <item name="colorOnSurface">@color/campus_ink</item>
+        <item name="colorError">@color/campus_error</item>
+        <item name="android:colorBackground">@color/campus_paper</item>
+        <item name="android:windowBackground">@color/campus_paper</item>
+        <item name="android:statusBarColor">@color/campus_paper</item>
+        <item name="android:navigationBarColor">@color/campus_paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:textColorPrimary">@color/campus_ink</item>
+        <item name="android:textColorSecondary">@color/campus_muted</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="materialButtonStyle">@style/Widget.CampusTaxi.Button</item>
+        <item name="textInputStyle">@style/Widget.CampusTaxi.Field</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.CampusTaxi.Dialog</item>
+    </style>
+
+    <style name="Widget.CampusTaxi.Button" parent="Widget.MaterialComponents.Button">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:minHeight">54dp</item>
+        <item name="cornerRadius">16dp</item>
+    </style>
+    <style name="Widget.CampusTaxi.SecondaryButton" parent="Widget.CampusTaxi.Button">
+        <item name="backgroundTint">@color/campus_mint</item>
+        <item name="android:textColor">@color/campus_ink</item>
+    </style>
+    <style name="Widget.CampusTaxi.Link" parent="Widget.MaterialComponents.Button.TextButton">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+    <style name="Widget.CampusTaxi.Field" parent="Widget.MaterialComponents.TextInputLayout.FilledBox">
+        <item name="boxBackgroundColor">@color/campus_field</item>
+        <item name="boxCornerRadiusTopStart">14dp</item>
+        <item name="boxCornerRadiusTopEnd">14dp</item>
+        <item name="boxCornerRadiusBottomStart">14dp</item>
+        <item name="boxCornerRadiusBottomEnd">14dp</item>
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">1dp</item>
+    </style>
+    <style name="ThemeOverlay.CampusTaxi.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.CampusTaxi.Rounded</item>
+    </style>
+    <style name="ShapeAppearance.CampusTaxi.Rounded" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">24dp</item>
+    </style>
+    <style name="TextAppearance.CampusTaxi.Title" parent="TextAppearance.MaterialComponents.Headline5">
+        <item name="android:textSize">28sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/campus_ink</item>
+        <item name="android:letterSpacing">-0.018</item>
+    </style>
+    <style name="TextAppearance.CampusTaxi.Label" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/campus_green</item>
+        <item name="android:letterSpacing">0.035</item>
+    </style>
+</resources>

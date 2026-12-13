@@ -1,0 +1,13 @@
+<resources>
+    <color name="campus_ink">#223937</color>
+    <color name="campus_green">#38645C</color>
+    <color name="campus_paper">#F8F8F2</color>
+    <color name="campus_field">#EDF1EA</color>
+    <color name="campus_mint">#DDE9E0</color>
+    <color name="campus_gold">#E8C572</color>
+    <color name="campus_muted">#60716C</color>
+    <color name="campus_on_dark">#D5E4DE</color>
+    <color name="campus_white">#FFFFFF</color>
+    <color name="campus_error">#A2291F</color>
+    <color name="campus_warning">#F8EED3</color>
+</resources>
