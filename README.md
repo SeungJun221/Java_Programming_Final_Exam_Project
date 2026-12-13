@@ -45,7 +45,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Android Studio 에뮬레이터는 `10.0.2.2`를 통해 PC의 Firebase 에뮬레이터에 연결합니다. 실제 Android 기기에서 데모를 실행하려면 해당 기기에 `adb reverse tcp:9099 tcp:9099`와 `adb reverse tcp:9000 tcp:9000`을 설정합니다. [Emulator Suite UI](http://localhost:4000)에서 테스트 계정, 비밀번호 재설정 코드, 데이터베이스 기록을 확인할 수 있습니다. 로컬 APK와 수업용 APK의 Android 애플리케이션 ID가 같으므로, 연결할 Firebase 환경을 바꿀 때는 별도의 테스트 기기나 Android 가상 기기를 사용합니다. [Firebase Local Emulator Suite 안내](https://firebase.google.com/docs/emulator-suite/connect_and_prototype)
 
-로컬 데모에서 예약 접수 후 자동으로 배차하려면 Firebase를 실행한 상태에서 별도 터미널에 아래 명령을 실행합니다. Node.js 20 이상이 필요합니다. 배차가 완료되면 지도에 데모 차량의 위치와 출발지까지 남은 시간이 표시됩니다. 데모 차량은 약 15초 뒤 출발지에 도착합니다. 약 5초 동안 탑승을 기다린 뒤 목적지까지 이동하며, 약 20초 뒤 운행이 자동으로 완료됩니다.
+로컬 데모에서 예약 접수 후 자동으로 배차하려면 Firebase를 실행한 상태에서 별도 터미널에 아래 명령을 실행합니다. Node.js 20 이상이 필요합니다. 배차가 완료되면 지도에 데모 차량의 위치와 출발지까지 남은 시간이 표시됩니다. 데모 차량은 약 15초 뒤 출발지에 도착합니다. 약 3초 동안 탑승을 기다린 뒤 목적지까지 이동하며, 약 20초 뒤 운행이 자동으로 완료됩니다.
 
 ```powershell
 node tools/demo-dispatch.mjs
@@ -110,7 +110,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 The Android Studio emulator connects to the host Firebase emulators through `10.0.2.2`. To run the demo on a physical Android device, set up `adb reverse tcp:9099 tcp:9099` and `adb reverse tcp:9000 tcp:9000` on that device. Open the [Emulator Suite UI](http://localhost:4000) for test accounts, password reset codes and database records. The local APK uses the same Android application ID as the classroom APK, so use a separate test device or Android virtual device when switching backends. [Firebase Local Emulator Suite](https://firebase.google.com/docs/emulator-suite/connect_and_prototype)
 
-For automatic demo dispatch, keep Firebase running and run this command in a separate terminal using Node.js 20 or newer. Once assigned, the demo taxi moves toward the selected pickup on the map with a live countdown, arriving after about 15 seconds. It waits about five seconds for simulated boarding, then follows the map route to the destination and completes the trip after about 20 seconds.
+For automatic demo dispatch, keep Firebase running and run this command in a separate terminal using Node.js 20 or newer. Once assigned, the demo taxi moves toward the selected pickup on the map with a live countdown, arriving after about 15 seconds. It waits about three seconds for simulated boarding, then follows the map route to the destination and completes the trip after about 20 seconds.
 
 ```powershell
 node tools/demo-dispatch.mjs
