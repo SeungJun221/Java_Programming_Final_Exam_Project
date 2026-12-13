@@ -98,6 +98,7 @@
     <string name="register_email_unavailable">이 이메일로 가입할 수 없습니다. 로그인하거나 다른 이메일을 사용하세요.</string>
     <string name="register_password_policy">가입 정책에 맞지 않는 비밀번호입니다. 길이와 문자 조건을 확인하세요.</string>
     <string name="register_network_error">연결이 끊겼습니다. 네트워크를 확인하고 다시 시도하세요.</string>
+    <string name="register_demo_network_error">로컬 Firebase에 연결할 수 없습니다. PC에서 Firebase 에뮬레이터를 실행한 후 다시 시도하세요.</string>
     <string name="register_rate_limited">가입 시도가 너무 많습니다. 잠시 후 다시 시도하세요.</string>
     <string name="register_failed">회원가입을 완료하지 못했습니다. 잠시 후 다시 시도하세요.</string>
     <string name="login_failed">로그인에 실패했습니다.\n이메일, 비밀번호 및 연결 상태를 확인하세요.</string>

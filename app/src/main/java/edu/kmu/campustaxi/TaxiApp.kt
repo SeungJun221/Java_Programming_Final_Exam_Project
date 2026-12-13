@@ -1,10 +1,14 @@
 package edu.kmu.campustaxi
 import android.app.Application
+import android.os.Build
 import androidx.room.Room
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
+private const val AUTH_EMULATOR_PORT = 9099
+private const val DATABASE_EMULATOR_PORT = 9000
+
 class TaxiApp : Application() {
     var configError: String? = null
     lateinit var auth: FirebaseAuth
@@ -30,11 +34,15 @@ class TaxiApp : Application() {
                 .build())
             auth = FirebaseAuth.getInstance(app)
             val database = FirebaseDatabase.getInstance(app)
-            if (emulator) {
-                auth.useEmulator("127.0.0.1", 9099)
-                database.useEmulator("127.0.0.1", 9000)
-            }
-            val restUrl = if (emulator) "http://127.0.0.1:9000/" else url
+            val restUrl = if (emulator) {
+                val host = when (Build.HARDWARE) {
+                    "ranchu", "goldfish" -> "10.0.2.2"
+                    else -> "127.0.0.1"
+                }
+                auth.useEmulator(host, AUTH_EMULATOR_PORT)
+                database.useEmulator(host, DATABASE_EMULATOR_PORT)
+                "http://$host:$DATABASE_EMULATOR_PORT/"
+            } else url
             cloud = Cloud(auth, database, restUrl, namespace)
         } catch (e: Exception) {
             configError = getString(R.string.firebase_invalid)

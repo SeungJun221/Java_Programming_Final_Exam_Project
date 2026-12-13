@@ -279,6 +279,8 @@ class AuthActivity : AppCompatActivity() {
                 binding.passwordBox.error = getString(R.string.register_password_policy)
                 binding.password.requestFocus()
             }
+            failure is FirebaseNetworkException && BuildConfig.FIREBASE_EMULATOR ->
+                showFeedback(binding, getString(R.string.register_demo_network_error), error = true)
             failure is FirebaseNetworkException ->
                 showFeedback(binding, getString(R.string.register_network_error), error = true)
             failure is FirebaseTooManyRequestsException ->

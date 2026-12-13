@@ -32,16 +32,14 @@ Firebase CLI와 JDK 17 이상을 사용해 Firebase Authentication과 Realtime D
 firebase emulators:start --project demo-campustaxi --only auth,database
 ```
 
-다른 터미널에서 사용할 Android 기기를 ADB로 선택합니다. 연결된 기기가 여러 대라면 `adb -s <serial>`로 기기를 지정합니다.
+다른 터미널에서 데모 앱을 빌드하고 Android 에뮬레이터에 설치합니다. 연결된 기기가 여러 대라면 `adb -s <serial>`로 에뮬레이터를 지정합니다.
 
 ```powershell
-adb reverse tcp:9099 tcp:9099
-adb reverse tcp:9000 tcp:9000
 .\gradlew.bat assembleDebug testDebugUnitTest -PfirebaseEmulator=true
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-에뮬레이터용 빌드는 로컬 서버에 연결합니다. [Emulator Suite UI](http://localhost:4000)에서 테스트 계정, 비밀번호 재설정 코드, 데이터베이스 기록을 확인할 수 있습니다. 로컬 APK와 수업용 APK의 Android 애플리케이션 ID가 같으므로, 연결할 Firebase 환경을 바꿀 때는 별도의 테스트 기기나 Android 가상 기기를 사용합니다. [Firebase Local Emulator Suite 안내](https://firebase.google.com/docs/emulator-suite/connect_and_prototype)
+Android Studio 에뮬레이터는 `10.0.2.2`를 통해 PC의 Firebase 에뮬레이터에 연결합니다. 실제 Android 기기에서 데모를 실행하려면 해당 기기에 `adb reverse tcp:9099 tcp:9099`와 `adb reverse tcp:9000 tcp:9000`을 설정합니다. [Emulator Suite UI](http://localhost:4000)에서 테스트 계정, 비밀번호 재설정 코드, 데이터베이스 기록을 확인할 수 있습니다. 로컬 APK와 수업용 APK의 Android 애플리케이션 ID가 같으므로, 연결할 Firebase 환경을 바꿀 때는 별도의 테스트 기기나 Android 가상 기기를 사용합니다. [Firebase Local Emulator Suite 안내](https://firebase.google.com/docs/emulator-suite/connect_and_prototype)
 
 ### 데모 차량 배차
 
@@ -89,16 +87,14 @@ Start Firebase Auth and Realtime Database with Firebase CLI and JDK 17 or newer.
 firebase emulators:start --project demo-campustaxi --only auth,database
 ```
 
-In a second terminal, select the intended Android device in ADB. Use `adb -s <serial>` when multiple devices are attached.
+In a second terminal, build and install the demo on the Android emulator. Use `adb -s <serial>` when multiple devices are attached.
 
 ```powershell
-adb reverse tcp:9099 tcp:9099
-adb reverse tcp:9000 tcp:9000
 .\gradlew.bat assembleDebug testDebugUnitTest -PfirebaseEmulator=true
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-The emulator build uses localhost. Open the [Emulator Suite UI](http://localhost:4000) for test accounts, password reset codes and database records. The local APK uses the same Android application ID as the classroom APK, so use a separate test device or Android virtual device when switching backends. [Firebase Local Emulator Suite](https://firebase.google.com/docs/emulator-suite/connect_and_prototype)
+The Android Studio emulator connects to the host Firebase emulators through `10.0.2.2`. To run the demo on a physical Android device, set up `adb reverse tcp:9099 tcp:9099` and `adb reverse tcp:9000 tcp:9000` on that device. Open the [Emulator Suite UI](http://localhost:4000) for test accounts, password reset codes and database records. The local APK uses the same Android application ID as the classroom APK, so use a separate test device or Android virtual device when switching backends. [Firebase Local Emulator Suite](https://firebase.google.com/docs/emulator-suite/connect_and_prototype)
 
 ### Dispatch a demo ride
 
