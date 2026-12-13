@@ -4,13 +4,13 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.kapt")
 }
+val firebaseConfigFile = rootProject.file("firebase.properties")
 val config = Properties().apply {
-    val f = rootProject.file("firebase.properties")
-    if (f.exists()) f.inputStream().use { load(it) }
+    if (firebaseConfigFile.isFile) firebaseConfigFile.inputStream().use { load(it) }
 }
 val useFirebaseEmulator = providers.gradleProperty("firebaseEmulator")
     .map(String::toBoolean)
-    .orElse(false)
+    .orElse(!firebaseConfigFile.isFile)
 
 fun value(key: String) = "\"" + config.getProperty(key, "")
     .replace("\\", "\\\\").replace("\"", "\\\"") + "\""

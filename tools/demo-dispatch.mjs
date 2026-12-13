@@ -1,6 +1,10 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
-const database = 'http://127.0.0.1:9000';
+const databaseHost = process.env.FIREBASE_DATABASE_EMULATOR_HOST ?? '127.0.0.1:9000';
+if (!/^(?:127\.0\.0\.1|localhost|\[::1\]):\d{1,5}$/.test(databaseHost)) {
+    throw new Error('The Campus Taxi dispatcher requires a local Firebase database emulator.');
+}
+const database = 'http://' + databaseHost;
 const namespace = 'demo-campustaxi-default-rtdb';
 const pollInterval = 400;
 const dispatchDelay = 1700;

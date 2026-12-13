@@ -8,7 +8,7 @@
 
 ### 최종 제출물
 
-[최종 제출 릴리스](https://github.com/SeungJun221/Java_Programming_Final_Exam_Project/releases/tag/campus-taxi-final)에서 시연 APK, 화면 녹화, 소스 ZIP 및 검증 자료를 받을 수 있습니다.
+[최종 제출 릴리스](https://github.com/SeungJun221/Java_Programming_Final_Exam_Project/releases/latest)에서 시연 APK, 화면 녹화, 소스 ZIP 및 검증 자료를 받을 수 있습니다.
 
 ### Android Studio에서 열기
 
@@ -30,32 +30,24 @@
 
 ### 로컬 데모 실행
 
-Firebase CLI와 JDK 17 이상을 사용해 Firebase Authentication과 Realtime Database 에뮬레이터를 시작합니다. 데모는 저장소의 데이터베이스 규칙을 사용하며 Firebase 계정 없이 실행할 수 있습니다.
+1. 프로젝트 ZIP을 풀고 저장소 루트에서 **Start Demo.cmd**를 실행합니다. 처음 실행할 때는 Firebase CLI와 에뮬레이터를 받기 위한 인터넷 연결이 필요합니다. Node.js 20 이상과 JDK 17 이상을 사용합니다.
+2. Android Studio에서 같은 루트 폴더를 엽니다. Android SDK Platform 35를 설치하고 API 35 Android 가상 기기를 선택한 뒤 **Run**을 누릅니다. 로컬 서버가 켜진 상태에서 테스트 계정을 만들면 바로 예약할 수 있습니다.
+
+Windows 터미널에서 직접 실행하려면 아래 명령을 사용합니다. macOS나 Linux에서는 `npx.cmd` 대신 `npx`를 사용합니다. 이 명령이 Firebase Authentication, Realtime Database와 데모 배차를 함께 시작합니다. 앱을 사용하는 동안 터미널을 열어 둡니다. [Firebase Local Emulator Suite](https://firebase.google.com/docs/emulator-suite/connect_and_prototype)
 
 ```powershell
-firebase emulators:start --project demo-campustaxi --only auth,database
+npx.cmd --yes firebase-tools@14.27.0 emulators:exec --project demo-campustaxi --only auth,database "node tools/demo-dispatch.mjs"
 ```
 
-다른 터미널에서 데모 앱을 빌드하고 Android 에뮬레이터에 설치합니다. 연결된 기기가 여러 대라면 `adb -s <serial>`로 에뮬레이터를 지정합니다.
+`firebase.properties`가 없는 프로젝트는 Debug 빌드에서 기본으로 로컬 Firebase를 사용합니다. `firebase.properties`를 준비한 수업용 빌드는 해당 Firebase 프로젝트에 연결합니다. 필요하면 `-PfirebaseEmulator=true` 또는 `-PfirebaseEmulator=false`로 Debug 연결을 지정할 수 있습니다.
 
-```powershell
-.\gradlew.bat assembleDebug testDebugUnitTest -PfirebaseEmulator=true
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
-
-Android Studio 에뮬레이터는 `10.0.2.2`를 통해 PC의 Firebase 에뮬레이터에 연결합니다. 실제 Android 기기에서 데모를 실행하려면 해당 기기에 `adb reverse tcp:9099 tcp:9099`와 `adb reverse tcp:9000 tcp:9000`을 설정합니다. [Emulator Suite UI](http://localhost:4000)에서 테스트 계정, 비밀번호 재설정 코드, 데이터베이스 기록을 확인할 수 있습니다. 로컬 APK와 수업용 APK의 Android 애플리케이션 ID가 같으므로, 연결할 Firebase 환경을 바꿀 때는 별도의 테스트 기기나 Android 가상 기기를 사용합니다. [Firebase Local Emulator Suite 안내](https://firebase.google.com/docs/emulator-suite/connect_and_prototype)
-
-로컬 데모에서 예약 접수 후 자동으로 배차하려면 Firebase를 실행한 상태에서 별도 터미널에 아래 명령을 실행합니다. Node.js 20 이상이 필요합니다. 배차가 완료되면 지도에 데모 차량의 위치와 출발지까지 남은 시간이 표시됩니다. 데모 차량은 약 15초 뒤 출발지에 도착합니다. 약 3초 동안 탑승을 기다린 뒤 목적지까지 이동하며, 약 20초 뒤 운행이 자동으로 완료됩니다.
-
-```powershell
-node tools/demo-dispatch.mjs
-```
+Android 가상 기기는 `10.0.2.2`로 PC의 Firebase에 연결합니다. 실제 Android 기기에서 로컬 데모를 실행할 때는 해당 기기에 `adb reverse tcp:9099 tcp:9099`와 `adb reverse tcp:9000 tcp:9000`을 설정합니다. [Emulator Suite UI](http://localhost:4000)에서 데모 계정과 배차 기록을 확인할 수 있습니다.
 
 ### 데모 차량 배차
 
 1. 테스트 계정을 등록합니다. 서로 다른 두 지점을 선택하고 경로와 예상 요금을 확인한 뒤 예약을 요청합니다.
 2. **계정** 화면에서 사용자 UID를, **예약** 화면에서 요청 ID를 복사합니다. `bookingRequests/<uid>/<requestId>`에 필드 8개가 있는 요청 데이터가 저장되었는지 확인합니다.
-3. 로컬 자동 배차를 실행했다면 예약 접수 약 2초 뒤에 `ASSIGNED` 상태가 표시됩니다. 수업용 Firebase에서 직접 배차할 때는 `trips/<uid>/<requestId>`에 `status`, `fareWon`, `driver`, `updatedAt`, `note`를 추가합니다. 최초 상태는 `SEARCHING`, `updatedAt`은 `1`로 설정하고 기사 이름과 차량 요금(일반형 `5400`, 대형 `7400`)을 입력합니다.
+3. 로컬 자동 배차를 실행했다면 예약 접수 약 2초 뒤에 `ASSIGNED` 상태가 표시됩니다. 출발지 도착 후 약 3초 동안 정차한 뒤 목적지까지 이동합니다. 수업용 Firebase에서 직접 배차할 때는 `trips/<uid>/<requestId>`에 `status`, `fareWon`, `driver`, `updatedAt`, `note`를 추가합니다. 최초 상태는 `SEARCHING`, `updatedAt`은 `1`로 설정하고 기사 이름과 차량 요금(일반형 `5400`, 대형 `7400`)을 입력합니다.
 4. 로컬 자동 배차에서는 출발지 도착(`ARRIVING`), 목적지로 이동(`IN_PROGRESS`), 운행 완료(`COMPLETED`)가 차례대로 자동 반영됩니다. 수업용 Firebase에서 직접 배차할 때는 `ASSIGNED`, `ARRIVING`, `IN_PROGRESS`, `COMPLETED` 순서로 상태를 바꾸고, 단계마다 `updatedAt`과 `note`를 갱신합니다. **이용 내역**에서 운행 기록을 열어 모의 결제를 진행한 뒤 영수증을 다시 열어 확인합니다.
 5. 새로 예약한 건에서 **예약 취소**를 선택해 취소를 요청합니다. `cancellationRequests/<uid>/<requestId>/reason`을 확인한 뒤 해당 운행을 `CANCELLED`로 바꾸고 `updatedAt`을 증가시킵니다. 취소 기록은 **기타 결과**에 표시됩니다.
 
@@ -63,7 +55,7 @@ node tools/demo-dispatch.mjs
 
 ### 검증 환경
 
-Java 17과 Android SDK 35에서 앱을 빌드하고 제공된 JVM 단위 테스트 6개를 실행합니다. 시연에는 x86_64 Android 15(API 35) Google APIs 에뮬레이터와 Firebase Local Emulator Suite를 사용했습니다. 시연 APK는 `-PfirebaseEmulator=true` 옵션으로 빌드했습니다. 수업용 Firebase 연결과 이메일 발송은 평가에 사용하는 Firebase 프로젝트의 설정에 따릅니다.
+Java 17과 Android SDK 35에서 앱을 빌드하고 JVM 단위 테스트 7개를 실행합니다. 시연에는 x86_64 Android 15(API 35) Google APIs 에뮬레이터와 Firebase Local Emulator Suite를 사용했습니다. 시연 APK는 로컬 Firebase가 기본인 Debug 빌드로 생성했습니다. 수업용 Firebase 연결과 이메일 발송은 평가에 사용하는 Firebase 프로젝트의 설정에 따릅니다.
 
 ---
 
@@ -73,7 +65,7 @@ Campus Taxi is a Kotlin and XML Android capstone for the Keimyung University Seo
 
 ### Final submission
 
-Download the demo APK, screen recording, source archive and verification materials from the [final submission release](https://github.com/SeungJun221/Java_Programming_Final_Exam_Project/releases/tag/campus-taxi-final).
+Download the demo APK, screen recording, source archive and verification materials from the [final submission release](https://github.com/SeungJun221/Java_Programming_Final_Exam_Project/releases/latest).
 
 ### Open in Android Studio
 
@@ -95,32 +87,24 @@ The app initializes Firebase from these properties. The checked-in example conta
 
 ### Run the local demo
 
-Start Firebase Auth and Realtime Database with Firebase CLI and JDK 17 or newer. The demo project uses the checked-in rules and needs no Firebase account.
+1. Extract the project ZIP and run **Start Demo.cmd** from the repository root. The first run needs an internet connection to download Firebase CLI and the emulators. Use Node.js 20+ and JDK 17+.
+2. Open the same project folder in Android Studio. Install Android SDK Platform 35, select an API 35 Android virtual device, and press **Run**. Once the local services are running, create a demo account and book a ride.
+
+For terminal startup, run the command below. On macOS and Linux, use `npx` in place of `npx.cmd`. It starts Firebase Auth, Realtime Database, and the automated dispatch worker together. Keep the terminal open while using the app. [Firebase Local Emulator Suite](https://firebase.google.com/docs/emulator-suite/connect_and_prototype)
 
 ```powershell
-firebase emulators:start --project demo-campustaxi --only auth,database
+npx.cmd --yes firebase-tools@14.27.0 emulators:exec --project demo-campustaxi --only auth,database "node tools/demo-dispatch.mjs"
 ```
 
-In a second terminal, build and install the demo on the Android emulator. Use `adb -s <serial>` when multiple devices are attached.
+Debug builds use local Firebase by default when `firebase.properties` is absent. A classroom build connects to the Firebase project specified in that file. Use `-PfirebaseEmulator=true` or `-PfirebaseEmulator=false` to select the Debug backend explicitly when needed.
 
-```powershell
-.\gradlew.bat assembleDebug testDebugUnitTest -PfirebaseEmulator=true
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
-
-The Android Studio emulator connects to the host Firebase emulators through `10.0.2.2`. To run the demo on a physical Android device, set up `adb reverse tcp:9099 tcp:9099` and `adb reverse tcp:9000 tcp:9000` on that device. Open the [Emulator Suite UI](http://localhost:4000) for test accounts, password reset codes and database records. The local APK uses the same Android application ID as the classroom APK, so use a separate test device or Android virtual device when switching backends. [Firebase Local Emulator Suite](https://firebase.google.com/docs/emulator-suite/connect_and_prototype)
-
-For automatic demo dispatch, keep Firebase running and run this command in a separate terminal using Node.js 20 or newer. Once assigned, the demo taxi moves toward the selected pickup on the map with a live countdown, arriving after about 15 seconds. It waits about three seconds for simulated boarding, then follows the map route to the destination and completes the trip after about 20 seconds.
-
-```powershell
-node tools/demo-dispatch.mjs
-```
+Android virtual devices reach the host Firebase emulators through `10.0.2.2`. On a physical Android device, use `adb reverse tcp:9099 tcp:9099` and `adb reverse tcp:9000 tcp:9000` for the local demo. The [Emulator Suite UI](http://localhost:4000) displays demo accounts and trip records.
 
 ### Dispatch a demo ride
 
 1. Register a test account. Choose two different stops, preview the route and review the estimate. Request the ride.
 2. Copy the UID from **계정** (Account) and the request ID from **예약** (Book). Confirm an eight-field object exists under `bookingRequests/<uid>/<requestId>`.
-3. With local dispatch running, the ride shows `ASSIGNED` about two seconds after receipt. To dispatch manually with classroom Firebase, add `status`, `fareWon`, `driver`, `updatedAt`, and `note` under `trips/<uid>/<requestId>`. Start with `SEARCHING`, revision `1`, a driver name, and a fare of `5400` for Standard or `7400` for Large.
+3. With local dispatch running, the ride shows `ASSIGNED` about two seconds after receipt. It pauses about three seconds at pickup before departing for the destination. To dispatch manually with classroom Firebase, add `status`, `fareWon`, `driver`, `updatedAt`, and `note` under `trips/<uid>/<requestId>`. Start with `SEARCHING`, revision `1`, a driver name, and a fare of `5400` for Standard or `7400` for Large.
 4. Local dispatch advances through `ARRIVING`, `IN_PROGRESS` and `COMPLETED` automatically. For manual dispatch in classroom Firebase, advance through `ASSIGNED`, `ARRIVING`, `IN_PROGRESS` and `COMPLETED`. Increase `updatedAt` by one and update the note for each step. In **이용 내역** (Activity), open the record to simulate payment and reopen the receipt.
 5. On a new request, select **예약 취소** (Cancel ride) and submit the cancellation. Verify `cancellationRequests/<uid>/<requestId>/reason`. Set that trip to `CANCELLED` and increase its revision. The record appears under **기타 결과** (Other outcomes).
 
@@ -128,4 +112,4 @@ History is stored on the device with Room and scoped to the signed-in UID. The l
 
 ### Verification environment
 
-The Android build and six supplied JVM tests run with Java 17 and Android SDK 35. The device demonstration uses an x86_64 Android 15 (API 35) Google APIs emulator and the Firebase Local Emulator Suite. The demonstration APK is built with `-PfirebaseEmulator=true`. Classroom Firebase setup and the corresponding email delivery depend on the evaluator's Firebase project.
+The Android build and seven JVM tests run with Java 17 and Android SDK 35. The device demonstration uses an x86_64 Android 15 (API 35) Google APIs emulator and the Firebase Local Emulator Suite. The demonstration APK is a Debug build using the local Firebase backend. Classroom Firebase setup and the corresponding email delivery depend on the evaluator's Firebase project.
