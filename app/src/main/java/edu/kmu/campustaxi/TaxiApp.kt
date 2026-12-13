@@ -16,7 +16,9 @@ class TaxiApp : Application() {
     lateinit var db: TaxiDatabase
     override fun onCreate() {
         super.onCreate()
-        db = Room.databaseBuilder(this, TaxiDatabase::class.java, "campus-taxi.db").build()
+        db = Room.databaseBuilder(this, TaxiDatabase::class.java, "campus-taxi.db")
+            .addMigrations(PENDING_TRIP_MIGRATION)
+            .build()
         if (!BuildConfig.FIREBASE_EMULATOR && listOf(BuildConfig.API_KEY, BuildConfig.APP_ID, BuildConfig.PROJECT_ID,
                 BuildConfig.DATABASE_URL).any { it.isBlank() || it.contains("replace-with") }) {
             configError = getString(R.string.firebase_setup)

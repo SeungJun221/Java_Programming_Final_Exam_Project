@@ -19,19 +19,19 @@ data class Request(
 )
 data class Trip(val status: String = "SEARCHING", val fareWon: Long = 0,
     val driver: String = "", val updatedAt: Long = 0, val note: String = "",
-    val approach: VehicleApproach? = null)
+    val approach: VehicleTiming? = null, val journey: VehicleTiming? = null)
 
-data class VehicleApproach(val startedAtMs: Long = 0, val durationSeconds: Int = 0) {
-    fun progressAt(nowMs: Long): ApproachProgress? {
+data class VehicleTiming(val startedAtMs: Long = 0, val durationSeconds: Int = 0) {
+    fun progressAt(nowMs: Long): VehicleProgress? {
         if (startedAtMs <= 0 || durationSeconds !in 1..600) return null
         val durationMs = durationSeconds * 1000L
         val elapsedMs = if (nowMs <= startedAtMs) 0 else (nowMs - startedAtMs).coerceAtMost(durationMs)
         val remainingSeconds = ((durationMs - elapsedMs + 999) / 1000).toInt()
-        return ApproachProgress(elapsedMs.toDouble() / durationMs, remainingSeconds)
+        return VehicleProgress(elapsedMs.toDouble() / durationMs, remainingSeconds)
     }
 }
 
-data class ApproachProgress(val fraction: Double, val remainingSeconds: Int)
+data class VehicleProgress(val fraction: Double, val remainingSeconds: Int)
 val terminalStatuses = setOf("COMPLETED", "CANCELLED", "NO_DRIVERS")
 val statuses = setOf("SEARCHING", "ASSIGNED", "ARRIVING", "IN_PROGRESS") + terminalStatuses
 fun fare(base: Long, metres: Int): Long {

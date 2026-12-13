@@ -5,9 +5,17 @@ const namespace = 'demo-campustaxi-default-rtdb';
 const pollInterval = 400;
 const dispatchDelay = 1700;
 const approachDurationSeconds = 15;
+const boardingDelayMs = 5000;
+const journeyDurationSeconds = 20;
 const fares = { standard: 5400, large: 7400 };
 const assignedNote = '데모 차량이 출발했습니다.';
 const arrivedNote = '데모 차량이 출발지에 도착했습니다.';
+const drivingNote = '데모 차량이 목적지로 이동 중입니다.';
+const completedNote = '데모 차량이 목적지에 도착했습니다.';
+
+function finishesAt(timing) {
+    return timing.startedAtMs + timing.durationSeconds * 1000;
+}
 
 async function request(path, options = {}) {
     const response = await fetch(database + path + '.json?ns=' + namespace, {
@@ -44,15 +52,30 @@ function nextTrip(current, rideId, cancelled, now) {
             approach: { startedAtMs: now, durationSeconds: approachDurationSeconds },
         };
     }
-    if (!assigned) return null;
-
-    const timing = current.approach;
     const updatedAt = current.updatedAt + 1;
-    if (!timing) {
-        return { ...current, updatedAt, approach: { startedAtMs: now, durationSeconds: approachDurationSeconds } };
+    if (assigned) {
+        const timing = current.approach;
+        if (!timing) {
+            return { ...current, updatedAt, approach: { startedAtMs: now, durationSeconds: approachDurationSeconds } };
+        }
+        if (now >= finishesAt(timing)) {
+            return { ...current, updatedAt, status: 'ARRIVING', note: arrivedNote };
+        }
     }
-    if (now - timing.startedAtMs < timing.durationSeconds * 1000) return null;
-    return { ...current, updatedAt, status: 'ARRIVING', note: arrivedNote };
+    if (arrived && current.approach && now >= finishesAt(current.approach) + boardingDelayMs) {
+        return {
+            ...current,
+            updatedAt,
+            status: 'IN_PROGRESS',
+            note: drivingNote,
+            journey: { startedAtMs: now, durationSeconds: journeyDurationSeconds },
+        };
+    }
+    if (current.status === 'IN_PROGRESS' && current.note === drivingNote &&
+        current.journey && now >= finishesAt(current.journey)) {
+        return { ...current, updatedAt, status: 'COMPLETED', note: completedNote };
+    }
+    return null;
 }
 
 async function updateTrip(uid, id, rideId, cancelled, now) {

@@ -29,7 +29,8 @@ class BookingModel(app: Application, private val saved: SavedStateHandle) : Andr
             val pending = dao.pending(uid)
             if (pending != null) {
                 val request = gson.fromJson(pending.requestJson, Request::class.java)
-                val lastTrip = dao.find(uid, pending.id)?.let { gson.fromJson(it.tripJson, Trip::class.java) }
+                val savedTrip = dao.find(uid, pending.id)?.tripJson ?: pending.tripJson
+                val lastTrip = savedTrip?.let { gson.fromJson(it, Trip::class.java) }
                 _state.update { state ->
                     val draft = state.draft.copy(
                         pickup = Catalog.places.indexOfFirst { it.label == request.pickup }
@@ -42,7 +43,8 @@ class BookingModel(app: Application, private val saved: SavedStateHandle) : Andr
                     )
                     state.copy(
                         draft = draft, id = pending.id, request = request, trip = lastTrip,
-                        message = if (lastTrip == null) R.string.booking_restored else R.string.booking_open_history
+                        message = if (lastTrip?.status in terminalStatuses) R.string.booking_open_history
+                            else R.string.booking_restored
                     )
                 }
                 saved["draft"] = gson.toJson(_state.value.draft)
@@ -84,7 +86,7 @@ class BookingModel(app: Application, private val saved: SavedStateHandle) : Andr
                 val id = current.id ?: UUID.randomUUID().toString()
                 val req = current.request ?: Request(from.label, to.label, rides[d.ride].id,
                     d.passengers, from.lat, from.lon, to.lat, to.lon)
-                dao.savePending(Pending(uid, id, gson.toJson(req)))
+                if (current.id == null) dao.savePending(Pending(uid, id, gson.toJson(req)))
                 _state.update { it.copy(id=id, request=req) }
                 services.cloud.submit(uid, id, req)
                 _state.update { it.copy(message=R.string.booking_submitted) }
@@ -110,6 +112,7 @@ class BookingModel(app: Application, private val saved: SavedStateHandle) : Andr
                             old?.paid ?: false, old?.savedAt ?: System.currentTimeMillis()))
                         _state.update { it.copy(trip = trip, message = R.string.booking_open_history) }
                     } else {
+                        dao.cacheTrip(uid, id, gson.toJson(trip))
                         _state.update { it.copy(trip = trip) }
                     }
                 }

@@ -27,13 +27,13 @@ class DomainTest {
         assertFalse(canCancel("IN_PROGRESS"))
         assertFalse(canCancel("COMPLETED"))
     }
-    @Test fun vehicleApproachUsesTheOriginalStartTime() {
-        val approach = VehicleApproach(startedAtMs = 10_000, durationSeconds = 15)
-        assertEquals(ApproachProgress(0.0, 15), approach.progressAt(9_000))
-        assertEquals(ApproachProgress(0.5, 8), approach.progressAt(17_500))
-        assertEquals(ApproachProgress(1.0, 0), approach.progressAt(25_000))
-        assertEquals(ApproachProgress(1.0, 0), approach.progressAt(30_000))
-        assertNull(VehicleApproach().progressAt(20_000))
+    @Test fun vehicleTimingUsesTheOriginalStartTime() {
+        val approach = VehicleTiming(startedAtMs = 10_000, durationSeconds = 15)
+        assertEquals(VehicleProgress(0.0, 15), approach.progressAt(9_000))
+        assertEquals(VehicleProgress(0.5, 8), approach.progressAt(17_500))
+        assertEquals(VehicleProgress(1.0, 0), approach.progressAt(25_000))
+        assertEquals(VehicleProgress(1.0, 0), approach.progressAt(30_000))
+        assertNull(VehicleTiming().progressAt(20_000))
     }
     @Test fun demoRoutes() = runBlocking {
         val routes = Routes()

@@ -61,7 +61,7 @@ class BookFragment : Fragment() {
                     .target(LatLng(35.8527, 128.4790)).zoom(14.4).build()
 
                 draw(model.state.value, style)
-                renderApproach(b, model.state.value.vehicleTracking())
+                renderVehicle(b, model.state.value.vehicleTracking())
             }
         }
 
@@ -121,7 +121,7 @@ class BookFragment : Fragment() {
                 launch { model.state.collect { render(b, it) } }
                 launch {
                     model.state.map { it.vehicleTracking() }.distinctUntilChanged().collectLatest { tracking ->
-                        while (renderApproach(b, tracking)) delay(100)
+                        while (renderVehicle(b, tracking)) delay(100)
                     }
                 }
                 launch { model.largeText.collect { b.status.textSize = if (it) 22f else 16f } }
@@ -238,29 +238,54 @@ class BookFragment : Fragment() {
         draw(state)
     }
 
-    private data class VehicleTracking(val schedule: VehicleApproach, val pickup: Place) {
-        val origin = LatLng(pickup.lat + 0.0006, pickup.lon - 0.0042)
-        val corner = LatLng(pickup.lat + 0.0006, pickup.lon - 0.0019)
-        val stop = LatLng(pickup.lat, pickup.lon)
-        val route = listOf(origin, corner, stop)
+    private enum class VehicleLeg(val etaLabel: Int, val arrivalLabel: Int, val arrivalHeading: Int) {
+        PICKUP(R.string.vehicle_eta_demo, R.string.vehicle_arrived_demo, R.string.vehicle_at_pickup),
+        DESTINATION(R.string.vehicle_journey_eta_demo, R.string.vehicle_destination_demo, R.string.arrived)
+    }
 
+    private data class VehicleTracking(
+        val schedule: VehicleTiming,
+        val route: List<LatLng>,
+        val leg: VehicleLeg,
+        val completed: Boolean = false
+    ) {
         fun locationAt(fraction: Double): LatLng {
-            val (start, end) = if (fraction < 0.5) origin to corner else corner to stop
-            val leg = if (fraction < 0.5) fraction * 2 else (fraction - 0.5) * 2
+            val segment = fraction * route.lastIndex
+            val index = segment.toInt().coerceAtMost(route.lastIndex - 1)
+            val start = route[index]
+            val end = route[index + 1]
+            val progress = segment - index
             return LatLng(
-                start.latitude + (end.latitude - start.latitude) * leg,
-                start.longitude + (end.longitude - start.longitude) * leg
+                start.latitude + (end.latitude - start.latitude) * progress,
+                start.longitude + (end.longitude - start.longitude) * progress
             )
         }
     }
 
     private fun BookingState.vehicleTracking(): VehicleTracking? {
-        val assignment = trip?.takeIf { it.status == "ASSIGNED" || it.status == "ARRIVING" }
-        val schedule = assignment?.approach ?: return null
-        return VehicleTracking(schedule, Catalog.places[draft.pickup])
+        val current = trip ?: return null
+        val pickup = Catalog.places[draft.pickup]
+        val start = LatLng(pickup.lat, pickup.lon)
+        return when (current.status) {
+            "ASSIGNED", "ARRIVING" -> {
+                val schedule = current.approach ?: return null
+                val origin = LatLng(pickup.lat + 0.0006, pickup.lon - 0.0042)
+                val corner = LatLng(pickup.lat + 0.0006, pickup.lon - 0.0019)
+                VehicleTracking(schedule, listOf(origin, corner, start), VehicleLeg.PICKUP)
+            }
+            "IN_PROGRESS", "COMPLETED" -> {
+                val schedule = current.journey ?: return null
+                val destination = Catalog.places[draft.destination]
+                VehicleTracking(
+                    schedule, listOf(start, LatLng(destination.lat, destination.lon)),
+                    VehicleLeg.DESTINATION, completed = current.status == "COMPLETED"
+                )
+            }
+            else -> null
+        }
     }
 
-    private fun renderApproach(b: FragmentBookBinding, tracking: VehicleTracking?): Boolean {
+    private fun renderVehicle(b: FragmentBookBinding, tracking: VehicleTracking?): Boolean {
         val progress = tracking?.schedule?.progressAt(System.currentTimeMillis())
         b.approachStatus.isVisible = progress != null
         if (progress == null) {
@@ -268,13 +293,15 @@ class BookFragment : Fragment() {
             return false
         }
 
-        val moving = progress.remainingSeconds > 0
-        val label = if (moving) getString(R.string.vehicle_eta_demo, progress.remainingSeconds)
-            else getString(R.string.vehicle_arrived_demo)
+        val moving = !tracking.completed && progress.remainingSeconds > 0
+        val label = if (moving) getString(tracking.leg.etaLabel, progress.remainingSeconds)
+            else getString(tracking.leg.arrivalLabel)
         if (b.approachStatus.text != label) b.approachStatus.text = label
-        if (!moving) b.journeyTitle.setText(R.string.vehicle_at_pickup)
+        if (!moving) b.journeyTitle.setText(tracking.leg.arrivalHeading)
 
-        b.vehicleOverlay.showVehicle(tracking.locationAt(progress.fraction), if (moving) tracking.route else emptyList())
+        val position = if (moving) tracking.locationAt(progress.fraction) else tracking.route.last()
+        val pickupRoute = if (moving && tracking.leg == VehicleLeg.PICKUP) tracking.route else emptyList()
+        b.vehicleOverlay.showVehicle(position, pickupRoute)
         return moving
     }
 
