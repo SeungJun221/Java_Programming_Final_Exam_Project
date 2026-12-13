@@ -26,7 +26,7 @@ class Routes {
         if (MapConfig.DEMO) {
             delay(600)
             if (setOf(from.id, to.id) != setOf("campus", "station")) return null
-            return Preview(1250, 240, listOf(from, to), "DEMO: schematic line, not road directions")
+            return Preview(1250, 240, listOf(from, to), "수업용 직선 경로")
         }
         val result = api.route("${from.lon},${from.lat};${to.lon},${to.lat}")
         if (result.code == "NoRoute") return null
@@ -40,9 +40,9 @@ class Routes {
         val points = requireNotNull(road.geometry?.coordinates).mapIndexed { i, pair ->
             require(pair.size >= 2 && pair[0].isFinite() && pair[1].isFinite())
             require(pair[0] in -180.0..180.0 && pair[1] in -90.0..90.0)
-            Place(i.toString(), "Route point", pair[1], pair[0])
+            Place(i.toString(), "경로 지점", pair[1], pair[0])
         }
         require(points.size >= 2)
-        return Preview(ceil(distance).toInt(), ceil(duration).toInt(), points, "OSRM road estimate")
+        return Preview(ceil(distance).toInt(), ceil(duration).toInt(), points, "OSRM 도로 경로 예상치")
     }
 }

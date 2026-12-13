@@ -15,7 +15,7 @@ class TaxiApp : Application() {
         db = Room.databaseBuilder(this, TaxiDatabase::class.java, "campus-taxi.db").build()
         if (!BuildConfig.FIREBASE_EMULATOR && listOf(BuildConfig.API_KEY, BuildConfig.APP_ID, BuildConfig.PROJECT_ID,
                 BuildConfig.DATABASE_URL).any { it.isBlank() || it.contains("replace-with") }) {
-            configError = "Complete firebase.properties, then Sync and rebuild."
+            configError = getString(R.string.firebase_setup)
             return
         }
         try {
@@ -37,7 +37,7 @@ class TaxiApp : Application() {
             val restUrl = if (emulator) "http://127.0.0.1:9000/" else url
             cloud = Cloud(auth, database, restUrl, namespace)
         } catch (e: Exception) {
-            configError = "Firebase configuration is invalid. Check the four properties and rebuild."
+            configError = getString(R.string.firebase_invalid)
         }
     }
 }

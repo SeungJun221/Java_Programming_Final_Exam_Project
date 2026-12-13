@@ -24,9 +24,9 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.mainContent.systemPadding()
         binding.drawerMenu.systemPadding()
-        binding.toolbar.title = "Campus Taxi"
+        binding.toolbar.title = getString(R.string.app_name)
         binding.toolbar.setNavigationIcon(android.R.drawable.ic_menu_sort_by_size)
-        binding.toolbar.navigationContentDescription = "Open menu"
+        binding.toolbar.navigationContentDescription = getString(R.string.open_menu)
         binding.toolbar.setNavigationOnClickListener { binding.drawer.openDrawer(Gravity.START) }
         binding.drawerMenu.getHeaderView(0).findViewById<TextView>(R.id.drawerEmail).text =
             services.auth.currentUser?.email
@@ -41,9 +41,9 @@ class MainActivity : AppCompatActivity() {
                 R.id.drawer_activity -> binding.nav.selectedItemId = R.id.nav_history
                 R.id.drawer_settings -> binding.nav.selectedItemId = R.id.nav_account
                 R.id.drawer_sign_out -> services.auth.signOut()
-                R.id.drawer_help -> MaterialAlertDialogBuilder(this).setTitle("Campus Taxi")
-                    .setMessage("Keimyung University classroom demo. Choose two campus stops manually. Routes, dispatch and payment are simulated. Map data © OpenStreetMap contributors.")
-                    .setPositiveButton("OK", null).show()
+                R.id.drawer_help -> MaterialAlertDialogBuilder(this).setTitle(getString(R.string.app_name))
+                    .setMessage(getString(R.string.help_description))
+                    .setPositiveButton(getString(R.string.ok), null).show()
             }
             true
         }

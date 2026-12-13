@@ -39,7 +39,7 @@ class BookFragment : Fragment() {
     private var binding: FragmentBookBinding? = null
     private var map: MapLibreMap? = null
     private var lastMapState: Triple<Int, Int, List<Place>>? = null
-    private var lastMessage: String? = null
+    private var lastMessage: Int? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, saved: Bundle?): View {
         val context = requireContext()
@@ -83,10 +83,10 @@ class BookFragment : Fragment() {
         }
         b.cancel.setOnClickListener {
             val dialog = MaterialAlertDialogBuilder(context)
-                .setTitle("Cancel this ride?")
-                .setMessage("You can keep the ride or send a cancellation request. The dispatcher confirms the outcome.")
-                .setNegativeButton("Keep ride", null)
-                .setPositiveButton("Request cancellation") { _, _ -> model.cancel() }
+                .setTitle(getString(R.string.cancel_title))
+                .setMessage(getString(R.string.cancel_message))
+                .setNegativeButton(getString(R.string.keep_ride), null)
+                .setPositiveButton(getString(R.string.request_cancellation)) { _, _ -> model.cancel() }
                 .show()
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
                 .setTextColor(ContextCompat.getColor(context, R.color.campus_error))
@@ -97,7 +97,7 @@ class BookFragment : Fragment() {
 
     private fun bindSpinner(spinner: Spinner, selected: Int, onSelected: (Int) -> Unit) {
         spinner.adapter = ArrayAdapter(
-            requireContext(), android.R.layout.simple_spinner_item, Catalog.places.map(Place::label)
+            requireContext(), android.R.layout.simple_spinner_item, Catalog.places.map { requireContext().placeName(it) }
         ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
         spinner.setSelection(selected)
         spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -123,30 +123,30 @@ class BookFragment : Fragment() {
         val pending = state.id != null
         val terminal = trip?.status in terminalStatuses
         val route = state.route
-        val loadingRoute = state.busy && !pending && route == null && state.message == "Loading route..."
+        val loadingRoute = state.busy && !pending && route == null && state.message == R.string.route_loading
         val submitting = state.busy && (pending || route != null)
-        val noRoute = state.message.startsWith("No route")
-        val interrupted = state.message.startsWith("Outcome uncertain")
+        val noRoute = state.message == R.string.route_none
+        val interrupted = state.message == R.string.booking_uncertain
         val canEdit = !pending && !state.busy
         b.journeyTitle.text = when (trip?.status) {
-            "ASSIGNED", "ARRIVING" -> "Your ride is on its way"
-            "IN_PROGRESS" -> "Enjoy the journey"
-            "COMPLETED" -> "You’ve arrived"
-            "CANCELLED" -> "Ride cancelled"
-            "NO_DRIVERS" -> "No drivers available"
+            "ASSIGNED", "ARRIVING" -> getString(R.string.ride_on_way)
+            "IN_PROGRESS" -> getString(R.string.journey_in_progress)
+            "COMPLETED" -> getString(R.string.arrived)
+            "CANCELLED" -> getString(R.string.ride_cancelled_heading)
+            "NO_DRIVERS" -> getString(R.string.no_drivers_heading)
             else -> when {
-                pending -> "Finding your ride"
-                route != null || loadingRoute || noRoute -> "Plan your journey"
-                else -> "Where to today?"
+                pending -> getString(R.string.finding_ride)
+                route != null || loadingRoute || noRoute -> getString(R.string.plan_journey)
+                else -> getString(R.string.book_heading)
             }
         }
         b.journeySubtitle.text = if (pending || route != null || loadingRoute || noRoute)
-            "Keimyung University · Classroom demo" else "Choose your campus pickup and destination manually."
+            getString(R.string.classroom_demo) else getString(R.string.choose_stops_manually)
         if (b.pickup.selectedItemPosition != draft.pickup) b.pickup.setSelection(draft.pickup)
         if (b.destination.selectedItemPosition != draft.destination) b.destination.setSelection(draft.destination)
         b.formFields.isVisible = !pending
-        b.count.text = "Passengers: ${draft.passengers} / 4"
-        b.ride.text = "Ride: ${rides[draft.ride].label}"
+        b.count.text = getString(R.string.passenger_count, draft.passengers)
+        b.ride.text = getString(R.string.ride_selection, requireContext().rideName(rides[draft.ride].id))
         b.pickup.isEnabled = canEdit
         b.destination.isEnabled = canEdit
         b.minus.isEnabled = canEdit && draft.passengers > 1
@@ -155,51 +155,53 @@ class BookFragment : Fragment() {
         b.preview.isEnabled = canEdit
         b.preview.isVisible = !pending && route == null
         b.preview.text = when {
-            loadingRoute -> "Calculating route"
-            noRoute -> "Try preview again"
-            else -> "Preview route"
+            loadingRoute -> getString(R.string.calculating_route)
+            noRoute -> getString(R.string.try_preview_again)
+            else -> getString(R.string.preview_route)
         }
 
         b.quoteCard.isVisible = route != null && !pending
         if (route != null) {
             b.quote.text = money(fare(rides[draft.ride].base, route.metres))
-            b.quoteBody.text = "Demo ${route.metres / 1000.0} km · ${route.seconds / 60} min\nIllustrative line between the two stops"
+            b.quoteBody.text = getString(R.string.route_details, route.metres / 1000.0, route.seconds / 60)
         }
         b.statusCard.isVisible = pending || noRoute || loadingRoute || submitting ||
-            state.message.startsWith("Route failed")
+            state.message == R.string.route_failed
         b.statusCard.setBackgroundResource(when {
             noRoute || interrupted -> R.drawable.bg_campus_warning
             pending -> R.drawable.bg_campus_mint
             else -> R.drawable.bg_campus_field
         })
         b.statusTitle.text = when {
-            loadingRoute -> "Finding your route…"
-            submitting -> "Sending your request…"
-            noRoute -> "No driving route found"
-            interrupted -> "Connection interrupted"
-            trip?.status == "COMPLETED" -> "Trip complete"
-            trip?.status == "CANCELLED" -> "Cancellation accepted"
-            trip?.status == "NO_DRIVERS" -> "No driver available"
-            trip?.status == "IN_PROGRESS" -> "Trip in progress"
-            trip?.status in setOf("ASSIGNED", "ARRIVING") -> "Your demo driver"
-            pending -> "Request received"
-            else -> "Route unavailable"
+            loadingRoute -> getString(R.string.search_route)
+            submitting -> getString(R.string.sending_request)
+            noRoute -> getString(R.string.no_route_heading)
+            interrupted -> getString(R.string.connection_interrupted)
+            trip?.status == "COMPLETED" -> getString(R.string.trip_complete)
+            trip?.status == "CANCELLED" -> getString(R.string.cancellation_accepted)
+            trip?.status == "NO_DRIVERS" -> getString(R.string.no_driver_available)
+            trip?.status == "IN_PROGRESS" -> getString(R.string.trip_underway)
+            trip?.status in setOf("ASSIGNED", "ARRIVING") -> getString(R.string.demo_driver)
+            pending -> getString(R.string.request_received)
+            else -> getString(R.string.route_unavailable)
         }
         b.status.text = when {
-            loadingRoute -> "Checking the two selected campus stops."
-            noRoute -> "Choose a different pickup or destination and preview again."
-            !pending -> state.message
+            loadingRoute -> getString(R.string.checking_stops)
+            noRoute -> getString(R.string.try_different_stops)
+            !pending -> getString(state.message)
             else -> buildString {
-                append("${Catalog.places[draft.pickup].label} → ${Catalog.places[draft.destination].label}")
-                append("\n\n").append(state.message)
-                if (!trip?.driver.isNullOrBlank()) append("\nDriver: ").append(trip?.driver)
+                append(getString(R.string.route_endpoints,
+                    requireContext().placeName(Catalog.places[draft.pickup]),
+                    requireContext().placeName(Catalog.places[draft.destination])))
+                append("\n\n").append(getString(state.message))
+                if (!trip?.driver.isNullOrBlank()) append("\n").append(getString(R.string.driver_name, trip?.driver))
                 if (!trip?.note.isNullOrBlank()) append("\n").append(trip?.note)
-                append("\n\nRequest ID: ").append(state.id)
-                append("\nLast received trip: ").append(trip?.status ?: "not received")
+                append("\n\n").append(getString(R.string.request_id, state.id))
+                append("\n").append(getString(R.string.last_trip_status, requireContext().tripStatus(trip?.status)))
             }
         }
         b.progress.isVisible = loadingRoute || submitting
-        b.book.text = if (pending) "Retry / reconcile" else "Review booking"
+        b.book.text = if (pending) getString(R.string.retry_reconcile) else getString(R.string.review_booking)
         b.book.isVisible = !terminal && (pending || route != null)
         b.book.isEnabled = !state.busy
         b.cancel.isVisible = pending && canCancel(trip?.status ?: "SEARCHING")
@@ -207,10 +209,10 @@ class BookFragment : Fragment() {
         b.again.isVisible = terminal
         b.again.isEnabled = !state.busy
         if (interrupted && lastMessage != state.message) {
-            Snackbar.make(b.root, "Connection interrupted. Your request ID is saved.", Snackbar.LENGTH_LONG)
+            Snackbar.make(b.root, getString(R.string.saved_request_id), Snackbar.LENGTH_LONG)
                 .setBackgroundTint(ContextCompat.getColor(requireContext(), R.color.campus_ink))
                 .setActionTextColor(ContextCompat.getColor(requireContext(), R.color.campus_gold))
-                .setAction("Retry") { model.book() }
+                .setAction(getString(R.string.retry)) { model.book() }
                 .show()
         }
         lastMessage = state.message
@@ -255,9 +257,11 @@ class BookFragment : Fragment() {
         val b = SheetRideBinding.inflate(layoutInflater)
         val draft = model.state.value.draft
         var selected = draft.ride
-        b.rideSubtitle.text = "${Catalog.places[draft.pickup].label} → ${Catalog.places[draft.destination].label}"
-        b.standard.text = "Standard\nUp to 4 passengers · ${money(fare(rides[0].base, 1250))} demo"
-        b.large.text = "Large\nUp to 4 passengers · ${money(fare(rides[1].base, 1250))} demo"
+        b.rideSubtitle.text = getString(R.string.route_endpoints,
+            requireContext().placeName(Catalog.places[draft.pickup]),
+            requireContext().placeName(Catalog.places[draft.destination]))
+        b.standard.text = getString(R.string.ride_option, getString(R.string.ride_standard), money(fare(rides[0].base, 1250)))
+        b.large.text = getString(R.string.ride_option, getString(R.string.ride_large), money(fare(rides[1].base, 1250)))
         b.rideGroup.check(if (selected == 0) R.id.standard else R.id.large)
         b.rideGroup.setOnCheckedChangeListener { _, id -> selected = if (id == R.id.standard) 0 else 1 }
         b.confirmRide.setOnClickListener {
@@ -275,13 +279,16 @@ class BookFragment : Fragment() {
         val route = state.route ?: return
         val draft = state.draft
         val b = DialogBookingReviewBinding.inflate(layoutInflater)
-        b.locations.text = "Pickup\n${Catalog.places[draft.pickup].label}\n\nDestination\n${Catalog.places[draft.destination].label}"
-        b.details.text = "${rides[draft.ride].label} · ${draft.passengers} passenger(s)\nDemo ${route.seconds / 60} min · Simulated payment"
+        b.locations.text = getString(R.string.route_locations,
+            requireContext().placeName(Catalog.places[draft.pickup]),
+            requireContext().placeName(Catalog.places[draft.destination]))
+        b.details.text = getString(R.string.review_details,
+            requireContext().rideName(rides[draft.ride].id), draft.passengers, route.seconds / 60)
         b.fare.text = money(fare(rides[draft.ride].base, route.metres))
-        MaterialAlertDialogBuilder(requireContext()).setTitle("Ready when you are")
+        MaterialAlertDialogBuilder(requireContext()).setTitle(getString(R.string.review_title))
             .setView(b.root)
-            .setNegativeButton("Keep editing", null)
-            .setPositiveButton("Request ride") { _, _ -> model.book() }
+            .setNegativeButton(getString(R.string.keep_editing), null)
+            .setPositiveButton(getString(R.string.request_ride)) { _, _ -> model.book() }
             .show()
     }
 
@@ -309,7 +316,7 @@ class BookFragment : Fragment() {
         {
           "version": 8,
           "sources": {
-            "osm": {"type":"raster","tiles":["${MapConfig.TILE}"],"tileSize":256,"attribution":"© OpenStreetMap contributors"},
+            "osm": {"type":"raster","tiles":["${MapConfig.TILE}"],"tileSize":256,"attribution":"© OpenStreetMap 기여자"},
             "journey": {"type":"geojson","data":{"type":"FeatureCollection","features":[]}},
             "stops": {"type":"geojson","data":{"type":"FeatureCollection","features":[]}}
           },

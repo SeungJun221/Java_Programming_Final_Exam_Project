@@ -8,7 +8,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.util.UUID
 data class BookingState(val draft: Draft = Draft(), val route: Preview? = null,
-    val busy: Boolean = false, val message: String = "Choose the two places, then preview.",
+    val busy: Boolean = false, val message: Int = R.string.booking_choose_stops,
     val id: String? = null, val request: Request? = null, val trip: Trip? = null)
 class BookingModel(app: Application, private val saved: SavedStateHandle) : AndroidViewModel(app) {
     private val services = app as TaxiApp
@@ -42,8 +42,7 @@ class BookingModel(app: Application, private val saved: SavedStateHandle) : Andr
                     )
                     state.copy(
                         draft = draft, id = pending.id, request = request, trip = lastTrip,
-                        message = lastTrip?.let { "${it.status}. Open Activity for the record." }
-                            ?: "Restored request. Retry/reconcile if its outcome is unknown."
+                        message = if (lastTrip == null) R.string.booking_restored else R.string.booking_open_history
                     )
                 }
                 saved["draft"] = gson.toJson(_state.value.draft)
@@ -56,20 +55,20 @@ class BookingModel(app: Application, private val saved: SavedStateHandle) : Andr
         if (_state.value.id != null || (_state.value.busy && routeJob?.isActive != true)) return
         routeJob?.cancel(); revision++
         saved["draft"] = gson.toJson(draft)
-        _state.update { it.copy(draft=draft, busy=false, route=null, message="Draft changed. Preview again.") }
+        _state.update { it.copy(draft=draft, busy=false, route=null, message=R.string.booking_draft_changed) }
     }
     fun preview() {
         if (_state.value.id != null) return
         routeJob?.cancel(); val expected = ++revision
         val draft = _state.value.draft
         routeJob = viewModelScope.launch {
-            _state.update { it.copy(busy=true, route=null, message="Loading route...") }
+            _state.update { it.copy(busy=true, route=null, message=R.string.route_loading) }
             try {
                 val route = routes.preview(Catalog.places[draft.pickup], Catalog.places[draft.destination])
                 if (expected == revision) _state.update { it.copy(busy=false, route=route,
-                    message=if (route == null) "No route: choose different places." else "Route ready. Review and book.") }
+                    message=if (route == null) R.string.route_none else R.string.route_ready) }
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { if (expected == revision) _state.update { it.copy(busy=false, message="Route failed. Check connection and retry.") } }
+            catch (e: Exception) { if (expected == revision) _state.update { it.copy(busy=false, message=R.string.route_failed) } }
         }
     }
     override fun onCleared() { routeJob?.cancel(); tripJob?.cancel(); super.onCleared() }
@@ -88,10 +87,10 @@ class BookingModel(app: Application, private val saved: SavedStateHandle) : Andr
                 dao.savePending(Pending(uid, id, gson.toJson(req)))
                 _state.update { it.copy(id=id, request=req) }
                 services.cloud.submit(uid, id, req)
-                _state.update { it.copy(message="Request received. Waiting for dispatcher.") }
+                _state.update { it.copy(message=R.string.booking_submitted) }
                 watch(id)
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { _state.update { it.copy(message="Outcome uncertain. Check connection/rules, then Retry/reconcile. Do not start another booking.") } }
+            catch (e: Exception) { _state.update { it.copy(message=R.string.booking_uncertain) } }
             finally { _state.update { it.copy(busy=false) } }
         }
     }
@@ -109,13 +108,13 @@ class BookingModel(app: Application, private val saved: SavedStateHandle) : Andr
                         val old = dao.find(uid, id)
                         dao.save(HistoryRow(uid, id, gson.toJson(req), gson.toJson(trip),
                             old?.paid ?: false, old?.savedAt ?: System.currentTimeMillis()))
-                        _state.update { it.copy(trip = trip, message = "${trip.status}. Open Activity for the record.") }
+                        _state.update { it.copy(trip = trip, message = R.string.booking_open_history) }
                     } else {
                         _state.update { it.copy(trip = trip) }
                     }
                 }
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { _state.update { it.copy(message="Status unavailable. Last received status may be stale. Retry/reconcile.") } }
+            catch (e: Exception) { _state.update { it.copy(message=R.string.booking_status_unavailable) } }
         }
     }
     fun cancel() {
@@ -126,9 +125,9 @@ class BookingModel(app: Application, private val saved: SavedStateHandle) : Andr
             _state.update { it.copy(busy=true) }
             try {
                 services.cloud.cancel(uid, id)
-                _state.update { it.copy(message="Cancellation requested. Waiting for dispatcher decision.") }
+                _state.update { it.copy(message=R.string.cancel_submitted) }
             } catch (e: CancellationException) { throw e }
-            catch (e: Exception) { _state.update { it.copy(message="Cancellation uncertain. Retry cancellation with the same trip ID.") } }
+            catch (e: Exception) { _state.update { it.copy(message=R.string.cancel_uncertain) } }
             finally { _state.update { it.copy(busy=false) } }
         }
     }
@@ -143,15 +142,15 @@ class BookingModel(app: Application, private val saved: SavedStateHandle) : Andr
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(busy = false, message = "Could not clear the finished booking. Try again.") }
+                _state.update { it.copy(busy = false, message = R.string.booking_clear_failed) }
             }
         }
     }
     fun pay(row: HistoryRow, fail: Boolean) {
         if (gson.fromJson(row.tripJson, Trip::class.java).status != "COMPLETED" || row.paid) return
         viewModelScope.launch {
-            if (fail) _state.update { it.copy(message="Demo payment failed. Retry from the same receipt.") }
-            else { dao.pay(uid, row.id); _state.update { it.copy(message="Demo payment marked Paid. No money charged.") } }
+            if (fail) _state.update { it.copy(message=R.string.payment_failure_status) }
+            else { dao.pay(uid, row.id); _state.update { it.copy(message=R.string.payment_paid_status) } }
         }
     }
     fun large(enabled: Boolean) { viewModelScope.launch { services.saveLargeText(enabled) } }

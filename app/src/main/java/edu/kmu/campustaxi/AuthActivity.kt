@@ -69,26 +69,26 @@ class AuthActivity : AppCompatActivity() {
         binding.email.setText(emailText ?: if (mode == Form.SIGN_IN) savedEmail else null)
         binding.rememberEmail.isChecked = savedEmail != null
         binding.formTitle.text = when (mode) {
-            Form.SIGN_IN -> "Welcome back"
-            Form.REGISTER -> "Create account"
-            Form.RECOVERY -> "Let’s get you back in."
+            Form.SIGN_IN -> getString(R.string.welcome_back)
+            Form.REGISTER -> getString(R.string.create_account)
+            Form.RECOVERY -> getString(R.string.password_reset_heading)
         }
-        if (register) binding.formSubtitle.text = "Use an email you can access."
-        if (recovery) binding.formSubtitle.text = "Enter the email used for your account."
+        if (register) binding.formSubtitle.text = getString(R.string.registration_subtitle)
+        if (recovery) binding.formSubtitle.text = getString(R.string.recovery_subtitle)
         binding.passwordBox.isVisible = !recovery
         binding.confirmationBox.isVisible = register
         binding.rememberEmail.isVisible = mode == Form.SIGN_IN
         binding.reset.isVisible = mode == Form.SIGN_IN
         binding.privacyNote.isVisible = !recovery
         binding.submit.text = when (mode) {
-            Form.SIGN_IN -> "Sign in"
-            Form.REGISTER -> "Create account"
-            Form.RECOVERY -> "Send reset email"
+            Form.SIGN_IN -> getString(R.string.sign_in)
+            Form.REGISTER -> getString(R.string.create_account)
+            Form.RECOVERY -> getString(R.string.send_reset)
         }
         binding.switchForm.text = when (mode) {
-            Form.SIGN_IN -> "New here? Create your account"
-            Form.REGISTER -> "Already registered? Sign in"
-            Form.RECOVERY -> "Back to sign in"
+            Form.SIGN_IN -> getString(R.string.create_account_link)
+            Form.REGISTER -> getString(R.string.already_registered)
+            Form.RECOVERY -> getString(R.string.back_to_sign_in)
         }
 
         var busy = false
@@ -110,21 +110,21 @@ class AuthActivity : AppCompatActivity() {
             val configError = services.configError
             when {
                 !Patterns.EMAIL_ADDRESS.matcher(email).matches() ->
-                    binding.emailBox.error = "Enter a valid email address"
+                    binding.emailBox.error = getString(R.string.invalid_email)
                 !recovery && password.isEmpty() ->
-                    binding.passwordBox.error = "Enter your password"
+                    binding.passwordBox.error = getString(R.string.password_required)
                 register && password != binding.confirmation.text.toString() ->
-                    binding.confirmationBox.error = "Passwords must match."
+                    binding.confirmationBox.error = getString(R.string.passwords_mismatch)
                 configError != null -> feedback(configError, error = true)
                 else -> lifecycleScope.launch {
                     busy = true
                     binding.submit.isEnabled = false
-                    feedback("Please wait…")
+                    feedback(getString(R.string.auth_wait))
                     try {
                         when (mode) {
                             Form.RECOVERY -> {
                                 services.auth.sendPasswordResetEmail(email).await()
-                                feedback("Check your inbox\nIf an account exists, we’ll send instructions to reset its password.")
+                                feedback(getString(R.string.reset_feedback))
                             }
                             Form.REGISTER -> {
                                 services.auth.createUserWithEmailAndPassword(email, password).await()
@@ -142,9 +142,9 @@ class AuthActivity : AppCompatActivity() {
                         throw cancelled
                     } catch (_: Exception) {
                         when (mode) {
-                            Form.RECOVERY -> feedback("Check your inbox\nIf an account exists, we’ll send instructions to reset its password.")
-                            Form.REGISTER -> feedback("Unable to create account\nCheck your email, password policy and connection.", error = true)
-                            Form.SIGN_IN -> feedback("Unable to sign in\nCheck your email, password and connection.", error = true)
+                            Form.RECOVERY -> feedback(getString(R.string.reset_feedback))
+                            Form.REGISTER -> feedback(getString(R.string.register_failed), error = true)
+                            Form.SIGN_IN -> feedback(getString(R.string.login_failed), error = true)
                         }
                     } finally {
                         busy = false

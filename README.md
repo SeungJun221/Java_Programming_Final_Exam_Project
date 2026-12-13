@@ -1,6 +1,6 @@
 # Campus Taxi
 
-Campus Taxi is a Kotlin and XML Android capstone for the Keimyung University Seongseo campus. The Android screens use the supplied Campus Taxi Figma references and mascot. Booking uses the two classroom stops, Standard and Large rides, and a 1.25 km, four-minute schematic preview. Dispatch and payments are simulations.
+Campus Taxi is a Kotlin and XML Android capstone for the Keimyung University Seongseo campus. The Android screens use the supplied Campus Taxi Figma references and mascot. Korean is the default interface language. Booking uses the two classroom stops, Standard and Large rides, and a 1.25 km, four-minute schematic preview. Dispatch and payments are simulations.
 
 ## Open in Android Studio
 
@@ -42,10 +42,10 @@ The emulator build uses localhost. Open the [Emulator Suite UI](http://localhost
 ## Dispatch a demo ride
 
 1. Register a test account. Choose two different stops, preview the route and review the estimate. Request the ride.
-2. Copy the UID from **Account** and the request ID from **Book**. Confirm an eight-field object exists under `bookingRequests/<uid>/<requestId>`.
+2. Copy the UID from **계정** (Account) and the request ID from **예약** (Book). Confirm an eight-field object exists under `bookingRequests/<uid>/<requestId>`.
 3. Under `trips/<uid>/<requestId>`, add `status`, `fareWon`, `driver`, `updatedAt`, and `note`. Use `SEARCHING` with revision `1`, `Demo Driver` and a fare of `5400` for Standard or `7400` for Large.
-4. Advance through `ASSIGNED`, `ARRIVING`, `IN_PROGRESS`, and `COMPLETED`. Increase `updatedAt` by one and update the note for each step. In **Activity**, open the record to simulate payment and reopen the receipt.
-5. On a new request, select **Cancel ride** and submit the cancellation. Verify `cancellationRequests/<uid>/<requestId>/reason`. Set that trip to `CANCELLED` and increase its revision. The record appears under **Other outcomes**.
+4. Advance through `ASSIGNED`, `ARRIVING`, `IN_PROGRESS`, and `COMPLETED`. Increase `updatedAt` by one and update the note for each step. In **이용 내역** (Activity), open the record to simulate payment and reopen the receipt.
+5. On a new request, select **예약 취소** (Cancel ride) and submit the cancellation. Verify `cancellationRequests/<uid>/<requestId>/reason`. Set that trip to `CANCELLED` and increase its revision. The record appears under **기타 결과** (Other outcomes).
 
 History is stored on the device with Room and scoped to the signed-in UID. The larger booking status preference is stored with DataStore. The interactive basemap requires network access. Map data is provided by [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 

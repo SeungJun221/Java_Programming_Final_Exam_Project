@@ -16,7 +16,7 @@
             android:id="@+id/accountTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Your account"
+            android:text="@string/account_title"
             android:accessibilityHeading="true"
             android:textAppearance="@style/TextAppearance.CampusTaxi.Title"
             android:paddingTop="6dp"
@@ -48,7 +48,7 @@
             android:clickable="true"
             android:focusable="true"
             android:minHeight="52dp"
-            android:text="Larger text for booking status"
+            android:text="@string/large_status_text"
             app:showText="false"/>
         <TextView
             android:id="@+id/sample"
@@ -57,7 +57,7 @@
             android:layout_marginTop="4dp"
             android:background="@drawable/bg_campus_mint"
             android:paddingHorizontal="14dp"
-            android:text="Booking status text preview"
+            android:text="@string/status_text_preview"
             android:textSize="16sp"
             android:paddingTop="6dp"
             android:paddingBottom="6dp"/>
@@ -66,7 +66,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:text="Choose campus stops manually. Dispatch and payment are classroom simulations."
+            android:text="@string/account_note"
             android:textColor="@color/campus_muted"
             android:textSize="14sp"
             android:paddingTop="6dp"
@@ -76,7 +76,7 @@
             style="@style/Widget.CampusTaxi.SecondaryButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Sign out"
+            android:text="@string/sign_out"
             android:minHeight="48dp"/>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

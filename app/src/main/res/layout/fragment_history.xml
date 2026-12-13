@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:accessibilityHeading="true"
-        android:text="Your journeys"
+        android:text="@string/history_heading"
         android:textAppearance="@style/TextAppearance.CampusTaxi.Title" />
 
     <TextView
@@ -19,7 +19,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:layout_marginBottom="12dp"
-        android:text="Your trips around Keimyung University."
+        android:text="@string/history_subheading"
         android:textColor="@color/campus_muted"
         android:textSize="14sp" />
 
@@ -33,11 +33,11 @@
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Completed" />
+            android:text="@string/trip_completed" />
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Other outcomes" />
+            android:text="@string/other_outcomes" />
     </com.google.android.material.tabs.TabLayout>
 
     <LinearLayout
@@ -65,7 +65,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
             android:gravity="center"
-            android:text="Your first trip awaits"
+            android:text="@string/empty_trips"
             android:textColor="@color/campus_ink"
             android:textSize="21sp"
             android:textStyle="bold" />
@@ -76,7 +76,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="Completed rides appear here."
+            android:text="@string/empty_completed"
             android:textColor="@color/campus_muted"
             android:textSize="14sp" />
 
@@ -85,7 +85,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="Back to booking" />
+            android:text="@string/back_to_booking" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView

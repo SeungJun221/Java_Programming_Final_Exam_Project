@@ -19,7 +19,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:accessibilityHeading="true"
-        android:text="Choose your ride"
+        android:text="@string/ride_sheet_heading"
         android:textAppearance="@style/TextAppearance.CampusTaxi.Title" />
 
     <TextView
@@ -42,7 +42,7 @@
             android:background="@drawable/bg_campus_radio"
             android:minHeight="64dp"
             android:padding="12dp"
-            android:text="Standard"
+            android:text="@string/ride_standard"
             android:textStyle="bold" />
         <RadioButton
             android:id="@+id/large"
@@ -52,7 +52,7 @@
             android:background="@drawable/bg_campus_radio"
             android:minHeight="64dp"
             android:padding="12dp"
-            android:text="Large"
+            android:text="@string/ride_large"
             android:textStyle="bold" />
     </RadioGroup>
 
@@ -61,12 +61,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:text="Confirm" />
+        android:text="@string/confirm" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/keepRide"
         style="@style/Widget.CampusTaxi.Link"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Keep previous selection" />
+        android:text="@string/keep_selection" />
 </LinearLayout>

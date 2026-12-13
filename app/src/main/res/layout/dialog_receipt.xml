@@ -20,7 +20,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="TOTAL · COMPLETED TRIP"
+                android:text="@string/completed_trip_total"
                 android:textColor="@color/campus_on_dark"
                 android:textSize="11sp"
                 android:textStyle="bold" />

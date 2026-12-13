@@ -24,6 +24,7 @@ import edu.kmu.campustaxi.databinding.ItemHistoryBinding
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
+import java.util.Locale
 
 class HistoryFragment : Fragment() {
     private val model: BookingModel by activityViewModels()
@@ -46,8 +47,8 @@ class HistoryFragment : Fragment() {
             adapter.submitList(items)
             b.emptyState.isVisible = items.isEmpty()
             b.historyList.isVisible = items.isNotEmpty()
-            b.info.text = if (completed) "Your first trip awaits" else "No other outcomes yet"
-            b.emptyHint.text = if (completed) "Completed rides appear here." else "Cancelled rides and unavailable drivers appear here."
+            b.info.text = if (completed) getString(R.string.empty_trips) else getString(R.string.empty_other)
+            b.emptyHint.text = if (completed) getString(R.string.empty_completed) else getString(R.string.empty_other_hint)
         }
         b.tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab?) = showTab()
@@ -74,40 +75,35 @@ class HistoryFragment : Fragment() {
         val b = DialogReceiptBinding.inflate(layoutInflater)
         b.receiptTotal.isVisible = completed
         b.total.text = money(trip.fareWon)
-        b.payment.text = if (row.paid) "Demo payment · Paid" else "Demo payment · Pending"
-        b.receiptLocations.text = "Pickup\n${request.pickup}\n\nDestination\n${request.destination}"
-        val date = DateFormat.getDateTimeInstance().format(Date(row.savedAt))
+        b.payment.text = if (row.paid) getString(R.string.payment_paid) else getString(R.string.payment_pending)
+        b.receiptLocations.text = getString(R.string.route_locations,
+            requireContext().placeName(request.pickup), requireContext().placeName(request.destination))
+        val date = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.KOREA)
+            .format(Date(row.savedAt))
         b.receiptDetails.text = buildString {
-            append(item.outcome).append(" · ").append(request.rideId.replaceFirstChar { it.uppercase() })
+            append(getString(R.string.receipt_type,
+                requireContext().tripStatus(trip.status), requireContext().rideName(request.rideId)))
             if (trip.note.isNotBlank()) append("\n").append(trip.note)
-            append("\nSaved: ").append(date)
-            append("\nTrip reference: ").append(row.id)
-            if (completed) append("\n\nSimulation only. No money is charged.")
+            append("\n").append(getString(R.string.date_saved, date))
+            append("\n").append(getString(R.string.trip_reference, row.id))
+            if (completed) append("\n\n").append(getString(R.string.simulation_only))
         }
         val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(if (completed) "Trip receipt" else "Trip record")
+            .setTitle(if (completed) getString(R.string.receipt_title) else getString(R.string.trip_record))
             .setView(b.root)
-            .setNegativeButton("Close", null)
+            .setNegativeButton(getString(R.string.close), null)
         if (completed && !row.paid) {
-            dialog.setPositiveButton("Simulate paid") { _, _ -> model.pay(row, false) }
-            dialog.setNeutralButton("Simulate failure") { _, _ ->
+            dialog.setPositiveButton(getString(R.string.simulate_paid)) { _, _ -> model.pay(row, false) }
+            dialog.setNeutralButton(getString(R.string.simulate_failure)) { _, _ ->
                 model.pay(row, true)
-                Toast.makeText(requireContext(), "Demo payment failed. Reopen the receipt to retry.", Toast.LENGTH_LONG).show()
+                Toast.makeText(requireContext(), getString(R.string.receipt_failure), Toast.LENGTH_LONG).show()
             }
         }
         dialog.show()
     }
 }
 
-private data class HistoryItem(val row: HistoryRow, val request: Request, val trip: Trip) {
-    val outcome: String
-        get() = when (trip.status) {
-            "COMPLETED" -> "Completed"
-            "CANCELLED" -> "Cancelled"
-            "NO_DRIVERS" -> "No drivers"
-            else -> trip.status
-        }
-}
+private data class HistoryItem(val row: HistoryRow, val request: Request, val trip: Trip)
 
 private class HistoryAdapter(private val open: (HistoryItem) -> Unit) :
     ListAdapter<HistoryItem, HistoryAdapter.Holder>(object : DiffUtil.ItemCallback<HistoryItem>() {
@@ -123,10 +119,11 @@ private class HistoryAdapter(private val open: (HistoryItem) -> Unit) :
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val item = getItem(position)
         val b = holder.binding
-        b.historyDate.text = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+        b.historyDate.text = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.KOREA)
             .format(Date(item.row.savedAt))
-        b.historyText.text = item.request.destination
-        b.historyStatus.text = if (item.row.paid) "${item.outcome} · Demo paid" else item.outcome
+        b.historyText.text = b.root.context.placeName(item.request.destination)
+        val status = b.root.context.tripStatus(item.trip.status)
+        b.historyStatus.text = if (item.row.paid) b.root.context.getString(R.string.history_paid, status) else status
         b.historyFare.isVisible = item.trip.status == "COMPLETED"
         b.historyFare.text = money(item.trip.fareWon)
         b.root.setOnClickListener { open(item) }

@@ -15,8 +15,8 @@ class AccountFragment:Fragment() {
     override fun onCreateView(i:LayoutInflater,c:ViewGroup?,s:Bundle?):View {
         val app=requireActivity().application as TaxiApp
         val b=FragmentAccountBinding.inflate(i,c,false)
-        b.email.text=app.auth.currentUser?.email ?: "Signed out"
-        b.uid.text="UID: ${model.uid}"
+        b.email.text=app.auth.currentUser?.email ?: getString(R.string.signed_out)
+        b.uid.text=getString(R.string.account_id, model.uid)
         val large=b.largeText
         val sample=b.sample
         render={on->large.isChecked=on;sample.textSize=if(on) 22f else 16f}

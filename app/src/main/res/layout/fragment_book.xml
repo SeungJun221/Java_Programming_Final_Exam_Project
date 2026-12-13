@@ -25,7 +25,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:accessibilityHeading="true"
-                android:text="Where to today?"
+                android:text="@string/book_heading"
                 android:textAppearance="@style/TextAppearance.CampusTaxi.Title" />
 
             <TextView
@@ -33,7 +33,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Keimyung University · Seongseo campus"
+                android:text="@string/book_campus"
                 android:textColor="@color/campus_muted"
                 android:textSize="14sp" />
         </LinearLayout>
@@ -53,7 +53,7 @@
                 android:background="@drawable/bg_campus_map_label"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="7dp"
-                android:text="KEIMYUNG / SEONGSEO CAMPUS"
+                android:text="@string/map_campus"
                 android:textAppearance="@style/TextAppearance.CampusTaxi.Label" />
         </FrameLayout>
 
@@ -64,7 +64,7 @@
             android:background="@color/campus_white"
             android:paddingHorizontal="12dp"
             android:paddingVertical="5dp"
-            android:text="© OpenStreetMap contributors · ODbL"
+            android:text="@string/map_attribution"
             android:textColor="@color/campus_muted"
             android:textSize="11sp" />
 
@@ -92,14 +92,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:labelFor="@id/pickup"
-                        android:text="A · PICKUP"
+                        android:text="@string/pickup_marker"
                         android:textAppearance="@style/TextAppearance.CampusTaxi.Label" />
 
                     <Spinner
                         android:id="@+id/pickup"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:contentDescription="Pickup"
+                        android:contentDescription="@string/pickup"
                         android:minHeight="48dp" />
 
                     <TextView
@@ -107,14 +107,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:labelFor="@id/destination"
-                        android:text="B · DESTINATION"
+                        android:text="@string/destination_marker"
                         android:textAppearance="@style/TextAppearance.CampusTaxi.Label" />
 
                     <Spinner
                         android:id="@+id/destination"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:contentDescription="Destination"
+                        android:contentDescription="@string/destination"
                         android:minHeight="48dp" />
                 </LinearLayout>
 
@@ -138,7 +138,7 @@
                         style="@style/Widget.CampusTaxi.SecondaryButton"
                         android:layout_width="48dp"
                         android:layout_height="wrap_content"
-                        android:contentDescription="Remove passenger"
+                        android:contentDescription="@string/remove_passenger"
                         android:padding="0dp"
                         android:text="−" />
 
@@ -148,7 +148,7 @@
                         android:layout_width="48dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:contentDescription="Add passenger"
+                        android:contentDescription="@string/add_passenger"
                         android:padding="0dp"
                         android:text="+" />
                 </LinearLayout>
@@ -159,7 +159,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Choose a ride" />
+                    android:text="@string/choose_ride" />
             </LinearLayout>
 
             <LinearLayout
@@ -176,7 +176,7 @@
                     android:id="@+id/quoteTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="CLASSROOM FARE ESTIMATE"
+                    android:text="@string/fare_estimate"
                     android:textAppearance="@style/TextAppearance.CampusTaxi.Label" />
 
                 <TextView
@@ -240,7 +240,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:text="Review booking"
+                android:text="@string/review_booking"
                 android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
@@ -248,14 +248,14 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:text="Preview route" />
+                android:text="@string/preview_route" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/cancel"
                 style="@style/Widget.CampusTaxi.Link"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Cancel ride"
+                android:text="@string/cancel_ride"
                 android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
@@ -263,7 +263,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:text="New booking"
+                android:text="@string/new_booking"
                 android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
