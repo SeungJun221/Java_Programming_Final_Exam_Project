@@ -124,6 +124,9 @@
     <string name="keep_ride">예약 유지</string>
     <string name="request_cancellation">취소 요청</string>
     <string name="ride_on_way">배정된 차량이 오고 있어요</string>
+    <string name="vehicle_at_pickup">차량이 출발지에 도착했어요</string>
+    <string name="vehicle_eta_demo">데모 차량 · 출발지까지 약 %1$d초</string>
+    <string name="vehicle_arrived_demo">데모 차량 · 출발지 도착</string>
     <string name="journey_in_progress">목적지로 이동 중이에요</string>
     <string name="arrived">목적지에 도착했어요</string>
     <string name="ride_cancelled_heading">예약이 취소되었어요</string>

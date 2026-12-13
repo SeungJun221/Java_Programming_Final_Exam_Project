@@ -4,8 +4,10 @@ const database = 'http://127.0.0.1:9000';
 const namespace = 'demo-campustaxi-default-rtdb';
 const pollInterval = 400;
 const dispatchDelay = 1700;
+const approachDurationSeconds = 15;
 const fares = { standard: 5400, large: 7400 };
 const assignedNote = '데모 차량이 출발했습니다.';
+const arrivedNote = '데모 차량이 출발지에 도착했습니다.';
 
 async function request(path, options = {}) {
     const response = await fetch(database + path + '.json?ns=' + namespace, {
@@ -20,22 +22,48 @@ async function request(path, options = {}) {
     return response;
 }
 
-async function updateTrip(uid, id, rideId, cancelled) {
+function nextTrip(current, rideId, cancelled, now) {
+    const assigned = current?.status === 'ASSIGNED' && current.note === assignedNote;
+    const arrived = current?.status === 'ARRIVING' && current.note === arrivedNote;
+    if (cancelled && (!current || assigned || arrived)) {
+        return {
+            status: 'CANCELLED',
+            fareWon: 0,
+            driver: '',
+            updatedAt: (current?.updatedAt ?? 0) + 1,
+            note: '데모 예약이 취소되었습니다.',
+        };
+    }
+    if (!current) {
+        return {
+            status: 'ASSIGNED',
+            fareWon: fares[rideId],
+            driver: '데모 기사',
+            updatedAt: 1,
+            note: assignedNote,
+            approach: { startedAtMs: now, durationSeconds: approachDurationSeconds },
+        };
+    }
+    if (!assigned) return null;
+
+    const timing = current.approach;
+    const updatedAt = current.updatedAt + 1;
+    if (!timing) {
+        return { ...current, updatedAt, approach: { startedAtMs: now, durationSeconds: approachDurationSeconds } };
+    }
+    if (now - timing.startedAtMs < timing.durationSeconds * 1000) return null;
+    return { ...current, updatedAt, status: 'ARRIVING', note: arrivedNote };
+}
+
+async function updateTrip(uid, id, rideId, cancelled, now) {
     const path = '/trips/' + encodeURIComponent(uid) + '/' + encodeURIComponent(id);
     const response = await request(path, { headers: { 'X-Firebase-ETag': 'true' } });
     const current = await response.json();
-    const canCancelAssigned = current?.status === 'ASSIGNED' && current.note === assignedNote;
-    if (current && !(cancelled && canCancelAssigned)) return;
+    const trip = nextTrip(current, rideId, cancelled, now);
+    if (!trip) return;
 
     const etag = response.headers.get('etag');
     if (!etag) throw new Error('Realtime Database emulator did not return an ETag.');
-    const trip = {
-        status: cancelled ? 'CANCELLED' : 'ASSIGNED',
-        fareWon: cancelled ? 0 : fares[rideId],
-        driver: cancelled ? '' : '데모 기사',
-        updatedAt: (current?.updatedAt ?? 0) + 1,
-        note: cancelled ? '데모 예약이 취소되었습니다.' : assignedNote,
-    };
     await request(path, {
         method: 'PUT',
         headers: { 'If-Match': etag, 'Content-Type': 'application/json' },
@@ -58,14 +86,11 @@ async function run() {
                     const trip = snapshot.trips?.[uid]?.[id];
                     const cancelled = Boolean(snapshot.cancellationRequests?.[uid]?.[id]);
                     const key = JSON.stringify([uid, id]);
-                    if (trip) {
-                        if (cancelled && trip.status === 'ASSIGNED' && trip.note === assignedNote) {
-                            await updateTrip(uid, id, booking.rideId, true);
-                        }
-                    } else if (cancelled || now - (waiting.get(key) ?? now) >= dispatchDelay) {
-                        await updateTrip(uid, id, booking.rideId, cancelled);
-                    } else {
-                        next.set(key, waiting.get(key) ?? now);
+                    const waitingSince = waiting.get(key) ?? now;
+                    if (!trip && !cancelled && now - waitingSince < dispatchDelay) {
+                        next.set(key, waitingSince);
+                    } else if (nextTrip(trip, booking.rideId, cancelled, now)) {
+                        await updateTrip(uid, id, booking.rideId, cancelled, now);
                     }
                 }
             }

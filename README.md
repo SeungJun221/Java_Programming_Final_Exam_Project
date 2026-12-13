@@ -45,7 +45,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Android Studio 에뮬레이터는 `10.0.2.2`를 통해 PC의 Firebase 에뮬레이터에 연결합니다. 실제 Android 기기에서 데모를 실행하려면 해당 기기에 `adb reverse tcp:9099 tcp:9099`와 `adb reverse tcp:9000 tcp:9000`을 설정합니다. [Emulator Suite UI](http://localhost:4000)에서 테스트 계정, 비밀번호 재설정 코드, 데이터베이스 기록을 확인할 수 있습니다. 로컬 APK와 수업용 APK의 Android 애플리케이션 ID가 같으므로, 연결할 Firebase 환경을 바꿀 때는 별도의 테스트 기기나 Android 가상 기기를 사용합니다. [Firebase Local Emulator Suite 안내](https://firebase.google.com/docs/emulator-suite/connect_and_prototype)
 
-로컬 데모에서 예약 접수 후 자동으로 배차하려면 Firebase를 실행한 상태에서 별도 터미널에 아래 명령을 실행합니다. Node.js 20 이상이 필요합니다. 운행 시작 및 완료는 Emulator Suite UI에서 갱신합니다.
+로컬 데모에서 예약 접수 후 자동으로 배차하려면 Firebase를 실행한 상태에서 별도 터미널에 아래 명령을 실행합니다. Node.js 20 이상이 필요합니다. 배차가 완료되면 지도에 데모 차량의 위치와 출발지까지 남은 시간이 표시됩니다. 데모 차량은 약 15초 동안 이동하고 출발지에 도착합니다. 운행 시작 및 완료는 Emulator Suite UI에서 갱신합니다.
 
 ```powershell
 node tools/demo-dispatch.mjs
@@ -56,7 +56,7 @@ node tools/demo-dispatch.mjs
 1. 테스트 계정을 등록합니다. 서로 다른 두 지점을 선택하고 경로와 예상 요금을 확인한 뒤 예약을 요청합니다.
 2. **계정** 화면에서 사용자 UID를, **예약** 화면에서 요청 ID를 복사합니다. `bookingRequests/<uid>/<requestId>`에 필드 8개가 있는 요청 데이터가 저장되었는지 확인합니다.
 3. 로컬 자동 배차를 실행했다면 예약 접수 약 2초 뒤에 `ASSIGNED` 상태가 표시됩니다. 수업용 Firebase에서 직접 배차할 때는 `trips/<uid>/<requestId>`에 `status`, `fareWon`, `driver`, `updatedAt`, `note`를 추가합니다. 최초 상태는 `SEARCHING`, `updatedAt`은 `1`로 설정하고 기사 이름과 차량 요금(일반형 `5400`, 대형 `7400`)을 입력합니다.
-4. 이미 배차됐다면 `ARRIVING`부터 시작하고, 직접 배차 중이라면 `ASSIGNED`부터 시작합니다. 이후 `IN_PROGRESS`, `COMPLETED` 순서로 변경합니다. 단계마다 `updatedAt`을 1씩 증가시키고 `note`를 갱신합니다. **이용 내역**에서 운행 기록을 열어 모의 결제를 진행한 뒤 영수증을 다시 열어 확인합니다.
+4. 로컬 자동 배차에서는 데모 차량이 출발지에 도착하면 `ARRIVING`으로 전환됩니다. 직접 배차 중이라면 `ASSIGNED`, `ARRIVING` 순서로 변경합니다. 이후 `IN_PROGRESS`, `COMPLETED` 순서로 변경합니다. 단계마다 `updatedAt`을 1씩 증가시키고 `note`를 갱신합니다. **이용 내역**에서 운행 기록을 열어 모의 결제를 진행한 뒤 영수증을 다시 열어 확인합니다.
 5. 새로 예약한 건에서 **예약 취소**를 선택해 취소를 요청합니다. `cancellationRequests/<uid>/<requestId>/reason`을 확인한 뒤 해당 운행을 `CANCELLED`로 바꾸고 `updatedAt`을 증가시킵니다. 취소 기록은 **기타 결과**에 표시됩니다.
 
 이용 내역은 Room으로 기기에 저장하며 로그인한 사용자의 UID별로 분리합니다. 예약 상태 글자 크기 설정은 DataStore에 저장합니다. 지도를 표시하려면 네트워크 연결이 필요합니다. [OpenStreetMap 지도 데이터 출처](https://www.openstreetmap.org/copyright)
@@ -110,7 +110,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 The Android Studio emulator connects to the host Firebase emulators through `10.0.2.2`. To run the demo on a physical Android device, set up `adb reverse tcp:9099 tcp:9099` and `adb reverse tcp:9000 tcp:9000` on that device. Open the [Emulator Suite UI](http://localhost:4000) for test accounts, password reset codes and database records. The local APK uses the same Android application ID as the classroom APK, so use a separate test device or Android virtual device when switching backends. [Firebase Local Emulator Suite](https://firebase.google.com/docs/emulator-suite/connect_and_prototype)
 
-For automatic demo dispatch, keep Firebase running and run this command in a separate terminal using Node.js 20 or newer. Advance the ride to in progress and completed in the Emulator Suite UI.
+For automatic demo dispatch, keep Firebase running and run this command in a separate terminal using Node.js 20 or newer. Once assigned, the demo taxi moves toward the selected pickup on the map with a live countdown, arriving after about 15 seconds. Advance the ride to in progress and completed in the Emulator Suite UI.
 
 ```powershell
 node tools/demo-dispatch.mjs
@@ -121,7 +121,7 @@ node tools/demo-dispatch.mjs
 1. Register a test account. Choose two different stops, preview the route and review the estimate. Request the ride.
 2. Copy the UID from **계정** (Account) and the request ID from **예약** (Book). Confirm an eight-field object exists under `bookingRequests/<uid>/<requestId>`.
 3. With local dispatch running, the ride shows `ASSIGNED` about two seconds after receipt. To dispatch manually with classroom Firebase, add `status`, `fareWon`, `driver`, `updatedAt`, and `note` under `trips/<uid>/<requestId>`. Start with `SEARCHING`, revision `1`, a driver name, and a fare of `5400` for Standard or `7400` for Large.
-4. Start with `ARRIVING` for a locally assigned trip, or with `ASSIGNED` when dispatching manually. Then advance to `IN_PROGRESS` and `COMPLETED`. Increase `updatedAt` by one and update the note for each step. In **이용 내역** (Activity), open the record to simulate payment and reopen the receipt.
+4. Local dispatch switches to `ARRIVING` when the simulated taxi reaches pickup. For manual dispatch, advance through `ASSIGNED` and `ARRIVING`. Then advance to `IN_PROGRESS` and `COMPLETED`. Increase `updatedAt` by one and update the note for each step. In **이용 내역** (Activity), open the record to simulate payment and reopen the receipt.
 5. On a new request, select **예약 취소** (Cancel ride) and submit the cancellation. Verify `cancellationRequests/<uid>/<requestId>/reason`. Set that trip to `CANCELLED` and increase its revision. The record appears under **기타 결과** (Other outcomes).
 
 History is stored on the device with Room and scoped to the signed-in UID. The larger booking status preference is stored with DataStore. The interactive basemap requires network access. Map data is provided by [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).

@@ -20,6 +20,10 @@ import com.google.android.material.snackbar.Snackbar
 import edu.kmu.campustaxi.databinding.DialogBookingReviewBinding
 import edu.kmu.campustaxi.databinding.FragmentBookBinding
 import edu.kmu.campustaxi.databinding.SheetRideBinding
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -50,11 +54,14 @@ class BookFragment : Fragment() {
         b.mapView.getMapAsync { readyMap ->
             if (binding !== b) return@getMapAsync
             map = readyMap
+            b.vehicleOverlay.setMap(readyMap)
             readyMap.setStyle(Style.Builder().fromJson(mapStyle)) { style ->
                 if (binding !== b) return@setStyle
                 readyMap.cameraPosition = CameraPosition.Builder()
                     .target(LatLng(35.8527, 128.4790)).zoom(14.4).build()
+
                 draw(model.state.value, style)
+                renderApproach(b, model.state.value.vehicleTracking())
             }
         }
 
@@ -112,6 +119,11 @@ class BookFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { model.state.collect { render(b, it) } }
+                launch {
+                    model.state.map { it.vehicleTracking() }.distinctUntilChanged().collectLatest { tracking ->
+                        while (renderApproach(b, tracking)) delay(100)
+                    }
+                }
                 launch { model.largeText.collect { b.status.textSize = if (it) 22f else 16f } }
             }
         }
@@ -129,7 +141,10 @@ class BookFragment : Fragment() {
         val interrupted = state.message == R.string.booking_uncertain
         val canEdit = !pending && !state.busy
         b.journeyTitle.text = when (trip?.status) {
-            "ASSIGNED", "ARRIVING" -> getString(R.string.ride_on_way)
+            "ASSIGNED", "ARRIVING" -> getString(
+                if (trip.approach?.progressAt(System.currentTimeMillis())?.remainingSeconds == 0)
+                    R.string.vehicle_at_pickup else R.string.ride_on_way
+            )
             "IN_PROGRESS" -> getString(R.string.journey_in_progress)
             "COMPLETED" -> getString(R.string.arrived)
             "CANCELLED" -> getString(R.string.ride_cancelled_heading)
@@ -193,7 +208,9 @@ class BookFragment : Fragment() {
                 append(getString(R.string.route_endpoints,
                     requireContext().placeName(Catalog.places[draft.pickup]),
                     requireContext().placeName(Catalog.places[draft.destination])))
-                if (trip == null || trip.status == "SEARCHING" || state.message != R.string.booking_submitted) {
+                val waitingMessage = state.message == R.string.booking_submitted ||
+                    state.message == R.string.booking_restored
+                if (trip == null || trip.status == "SEARCHING" || !waitingMessage) {
                     append("\n\n").append(getString(state.message))
                 }
                 if (!trip?.driver.isNullOrBlank()) append("\n").append(getString(R.string.driver_name, trip?.driver))
@@ -219,6 +236,46 @@ class BookFragment : Fragment() {
         }
         lastMessage = state.message
         draw(state)
+    }
+
+    private data class VehicleTracking(val schedule: VehicleApproach, val pickup: Place) {
+        val origin = LatLng(pickup.lat + 0.0006, pickup.lon - 0.0042)
+        val corner = LatLng(pickup.lat + 0.0006, pickup.lon - 0.0019)
+        val stop = LatLng(pickup.lat, pickup.lon)
+        val route = listOf(origin, corner, stop)
+
+        fun locationAt(fraction: Double): LatLng {
+            val (start, end) = if (fraction < 0.5) origin to corner else corner to stop
+            val leg = if (fraction < 0.5) fraction * 2 else (fraction - 0.5) * 2
+            return LatLng(
+                start.latitude + (end.latitude - start.latitude) * leg,
+                start.longitude + (end.longitude - start.longitude) * leg
+            )
+        }
+    }
+
+    private fun BookingState.vehicleTracking(): VehicleTracking? {
+        val assignment = trip?.takeIf { it.status == "ASSIGNED" || it.status == "ARRIVING" }
+        val schedule = assignment?.approach ?: return null
+        return VehicleTracking(schedule, Catalog.places[draft.pickup])
+    }
+
+    private fun renderApproach(b: FragmentBookBinding, tracking: VehicleTracking?): Boolean {
+        val progress = tracking?.schedule?.progressAt(System.currentTimeMillis())
+        b.approachStatus.isVisible = progress != null
+        if (progress == null) {
+            b.vehicleOverlay.showVehicle(null, emptyList())
+            return false
+        }
+
+        val moving = progress.remainingSeconds > 0
+        val label = if (moving) getString(R.string.vehicle_eta_demo, progress.remainingSeconds)
+            else getString(R.string.vehicle_arrived_demo)
+        if (b.approachStatus.text != label) b.approachStatus.text = label
+        if (!moving) b.journeyTitle.setText(R.string.vehicle_at_pickup)
+
+        b.vehicleOverlay.showVehicle(tracking.locationAt(progress.fraction), if (moving) tracking.route else emptyList())
+        return moving
     }
 
     private fun draw(state: BookingState, style: Style? = map?.style) {
@@ -306,6 +363,7 @@ class BookFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        binding?.vehicleOverlay?.setMap(null)
         binding?.mapView?.onDestroy()
         binding = null
         map = null
@@ -327,6 +385,7 @@ class BookFragment : Fragment() {
             {"id":"base","type":"raster","source":"osm"},
             {"id":"journey-border","type":"line","source":"journey","paint":{"line-color":"#FFFFFF","line-width":8}},
             {"id":"journey-line","type":"line","source":"journey","paint":{"line-color":"#38645C","line-width":4}},
+
             {"id":"stop-markers","type":"circle","source":"stops","paint":{
               "circle-radius":9,"circle-stroke-width":3,"circle-stroke-color":"#FFFFFF",
               "circle-color":["match",["get","role"],"pickup","#38645C","#E8C572"]

@@ -45,6 +45,12 @@
                 android:layout_height="match_parent"
                 android:background="@color/campus_field" />
 
+            <edu.kmu.campustaxi.VehicleApproachOverlay
+                android:id="@+id/vehicleOverlay"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no" />
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -55,6 +61,18 @@
                 android:paddingVertical="7dp"
                 android:text="@string/map_campus"
                 android:textAppearance="@style/TextAppearance.CampusTaxi.Label" />
+
+            <TextView
+                android:id="@+id/approachStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="10dp"
+                android:background="@drawable/bg_campus_map_label"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:textAppearance="@style/TextAppearance.CampusTaxi.Label"
+                android:visibility="gone" />
         </FrameLayout>
 
         <TextView
