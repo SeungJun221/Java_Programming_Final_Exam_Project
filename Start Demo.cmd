@@ -18,7 +18,11 @@ if errorlevel 1 (
     exit /b 1
 )
 
-call npx.cmd --yes firebase-tools@14.27.0 emulators:exec --project demo-campustaxi --only auth,database "node tools/demo-dispatch.mjs"
+if /i "%~1"=="--manual" (
+    call npx.cmd --yes firebase-tools@14.27.0 emulators:start --project demo-campustaxi --only auth,database
+) else (
+    call npx.cmd --yes firebase-tools@14.27.0 emulators:exec --project demo-campustaxi --only auth,database "node tools/demo-dispatch.mjs"
+)
 set "demoExit=%ERRORLEVEL%"
 if not "%demoExit%"=="0" pause
 exit /b %demoExit%

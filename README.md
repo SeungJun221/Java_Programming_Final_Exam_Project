@@ -43,19 +43,30 @@ npx.cmd --yes firebase-tools@14.27.0 emulators:exec --project demo-campustaxi --
 
 Android 가상 기기는 `10.0.2.2`로 PC의 Firebase에 연결합니다. 실제 Android 기기에서 로컬 데모를 실행할 때는 해당 기기에 `adb reverse tcp:9099 tcp:9099`와 `adb reverse tcp:9000 tcp:9000`을 설정합니다. [Emulator Suite UI](http://localhost:4000)에서 데모 계정과 배차 기록을 확인할 수 있습니다.
 
+### 수업 평가용 수동 배차
+
+로컬에서 PDF의 수동 배차 절차를 확인하려면 **자동 데모 터미널을 종료한 뒤** 아래 명령으로 Firebase를 시작합니다. 수업용 Firebase 프로젝트를 구성한 경우 Firebase Console을 사용합니다. 로컬 수동 모드에서는 [Emulator Suite의 Realtime Database](http://localhost:4000)에서 테스트 요청의 운행 상태를 직접 편집할 수 있습니다.
+
+```powershell
+& ".\Start Demo.cmd" --manual
+```
+
+macOS나 Linux에서는 `npx --yes firebase-tools@14.27.0 emulators:start --project demo-campustaxi --only auth,database`로 실행합니다.
+
 ### 데모 차량 배차
 
 1. 테스트 계정을 등록합니다. 서로 다른 두 지점을 선택하고 경로와 예상 요금을 확인한 뒤 예약을 요청합니다.
 2. **계정** 화면에서 사용자 UID를, **예약** 화면에서 요청 ID를 복사합니다. `bookingRequests/<uid>/<requestId>`에 필드 8개가 있는 요청 데이터가 저장되었는지 확인합니다.
 3. 로컬 자동 배차를 실행했다면 예약 접수 약 2초 뒤에 `ASSIGNED` 상태가 표시됩니다. 출발지 도착 후 약 3초 동안 정차한 뒤 목적지까지 이동합니다. 수업용 Firebase에서 직접 배차할 때는 `trips/<uid>/<requestId>`에 `status`, `fareWon`, `driver`, `updatedAt`, `note`를 추가합니다. 최초 상태는 `SEARCHING`, `updatedAt`은 `1`로 설정하고 기사 이름과 차량 요금(일반형 `5400`, 대형 `7400`)을 입력합니다.
 4. 로컬 자동 배차에서는 출발지 도착(`ARRIVING`), 목적지로 이동(`IN_PROGRESS`), 운행 완료(`COMPLETED`)가 차례대로 자동 반영됩니다. 수업용 Firebase에서 직접 배차할 때는 `ASSIGNED`, `ARRIVING`, `IN_PROGRESS`, `COMPLETED` 순서로 상태를 바꾸고, 단계마다 `updatedAt`과 `note`를 갱신합니다. **이용 내역**에서 운행 기록을 열어 모의 결제를 진행한 뒤 영수증을 다시 열어 확인합니다.
-5. 새로 예약한 건에서 **예약 취소**를 선택해 취소를 요청합니다. `cancellationRequests/<uid>/<requestId>/reason`을 확인한 뒤 해당 운행을 `CANCELLED`로 바꾸고 `updatedAt`을 증가시킵니다. 취소 기록은 **기타 결과**에 표시됩니다.
+5. 새로 예약한 건에서 **예약 취소**를 열어 **예약 유지**를 눌렀을 때 취소 요청이 생성되지 않는지 확인합니다. **취소 요청**을 누르면 `cancellationRequests/<uid>/<requestId>/reason`이 저장됩니다. 수동 배차에서는 운행 상태를 `CANCELLED`로 바꾸고 `updatedAt`을 증가시킵니다.
+6. 거절 시연은 `ARRIVING`에서 취소를 요청한 뒤 운행 상태를 `IN_PROGRESS`로 바꾸고 거절 사유를 `note`에 기록합니다. 차량 없음 시연은 새 요청을 `SEARCHING`에서 `NO_DRIVERS`로 변경합니다. 취소와 차량 없음 기록은 **기타 결과**에 표시됩니다.
 
 이용 내역은 Room으로 기기에 저장하며 로그인한 사용자의 UID별로 분리합니다. 예약 상태 글자 크기 설정은 DataStore에 저장합니다. 지도를 표시하려면 네트워크 연결이 필요합니다. [OpenStreetMap 지도 데이터 출처](https://www.openstreetmap.org/copyright)
 
 ### 검증 환경
 
-Java 17과 Android SDK 35에서 앱을 빌드하고 JVM 단위 테스트 7개를 실행합니다. 시연에는 x86_64 Android 15(API 35) Google APIs 에뮬레이터와 Firebase Local Emulator Suite를 사용했습니다. 시연 APK는 로컬 Firebase가 기본인 Debug 빌드로 생성했습니다. 수업용 Firebase 연결과 이메일 발송은 평가에 사용하는 Firebase 프로젝트의 설정에 따릅니다.
+Java 17과 Android SDK 35에서 앱을 빌드하고 PDF의 JVM 단위 테스트 6개와 차량 이동 시간 테스트 1개를 실행합니다. 시연에는 x86_64 Android 15(API 35) Google APIs 에뮬레이터와 Firebase Local Emulator Suite를 사용했습니다. 시연 APK는 로컬 Firebase가 기본인 Debug 빌드로 생성했습니다. 수업용 Firebase 연결과 이메일 발송은 평가에 사용하는 Firebase 프로젝트의 설정에 따릅니다.
 
 ---
 
@@ -100,16 +111,27 @@ Debug builds use local Firebase by default when `firebase.properties` is absent.
 
 Android virtual devices reach the host Firebase emulators through `10.0.2.2`. On a physical Android device, use `adb reverse tcp:9099 tcp:9099` and `adb reverse tcp:9000 tcp:9000` for the local demo. The [Emulator Suite UI](http://localhost:4000) displays demo accounts and trip records.
 
+### Manual dispatch for grading
+
+To follow the PDF locally, close the automatic demo terminal and start Firebase with the command below. With a configured classroom Firebase project, use Firebase Console. In local manual mode, edit only the test trip under Realtime Database in the [Emulator Suite UI](http://localhost:4000).
+
+```powershell
+& ".\Start Demo.cmd" --manual
+```
+
+On macOS or Linux use `npx --yes firebase-tools@14.27.0 emulators:start --project demo-campustaxi --only auth,database`.
+
 ### Dispatch a demo ride
 
 1. Register a test account. Choose two different stops, preview the route and review the estimate. Request the ride.
 2. Copy the UID from **계정** (Account) and the request ID from **예약** (Book). Confirm an eight-field object exists under `bookingRequests/<uid>/<requestId>`.
 3. With local dispatch running, the ride shows `ASSIGNED` about two seconds after receipt. It pauses about three seconds at pickup before departing for the destination. To dispatch manually with classroom Firebase, add `status`, `fareWon`, `driver`, `updatedAt`, and `note` under `trips/<uid>/<requestId>`. Start with `SEARCHING`, revision `1`, a driver name, and a fare of `5400` for Standard or `7400` for Large.
 4. Local dispatch advances through `ARRIVING`, `IN_PROGRESS` and `COMPLETED` automatically. For manual dispatch in classroom Firebase, advance through `ASSIGNED`, `ARRIVING`, `IN_PROGRESS` and `COMPLETED`. Increase `updatedAt` by one and update the note for each step. In **이용 내역** (Activity), open the record to simulate payment and reopen the receipt.
-5. On a new request, select **예약 취소** (Cancel ride) and submit the cancellation. Verify `cancellationRequests/<uid>/<requestId>/reason`. Set that trip to `CANCELLED` and increase its revision. The record appears under **기타 결과** (Other outcomes).
+5. Open **예약 취소** (Cancel ride) on a new booking. Verify that **예약 유지** (Keep ride) leaves no cancellation request. Choose **취소 요청** (Request cancellation) and check `cancellationRequests/<uid>/<requestId>/reason`. In manual dispatch, set the trip to `CANCELLED` and increase its revision.
+6. To demonstrate rejection, request cancellation in `ARRIVING`, advance to `IN_PROGRESS`, and record the rejection in `note`. On a fresh `SEARCHING` trip, use `NO_DRIVERS` to demonstrate no availability. Cancelled and no-driver trips appear under **기타 결과** (Other outcomes).
 
 History is stored on the device with Room and scoped to the signed-in UID. The larger booking status preference is stored with DataStore. The interactive basemap requires network access. Map data is provided by [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
 ### Verification environment
 
-The Android build and seven JVM tests run with Java 17 and Android SDK 35. The device demonstration uses an x86_64 Android 15 (API 35) Google APIs emulator and the Firebase Local Emulator Suite. The demonstration APK is a Debug build using the local Firebase backend. Classroom Firebase setup and the corresponding email delivery depend on the evaluator's Firebase project.
+The Android build, six PDF tests and the additional vehicle timing test run with Java 17 and Android SDK 35. The device demonstration uses an x86_64 Android 15 (API 35) Google APIs emulator and the Firebase Local Emulator Suite. The demonstration APK is a Debug build using the local Firebase backend. Classroom Firebase setup and the corresponding email delivery depend on the evaluator's Firebase project.

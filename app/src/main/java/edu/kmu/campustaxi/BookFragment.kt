@@ -210,7 +210,10 @@ class BookFragment : Fragment() {
                     requireContext().placeName(Catalog.places[draft.destination])))
                 val waitingMessage = state.message == R.string.booking_submitted ||
                     state.message == R.string.booking_restored
-                if (trip == null || trip.status == "SEARCHING" || !waitingMessage) {
+                val cancellationMessage = state.message == R.string.cancel_submitted ||
+                    state.message == R.string.cancel_uncertain
+                val cancellationResolved = cancellationMessage && trip != null && !canCancel(trip.status)
+                if ((trip == null || trip.status == "SEARCHING" || !waitingMessage) && !cancellationResolved) {
                     append("\n\n").append(getString(state.message))
                 }
                 if (!trip?.driver.isNullOrBlank()) append("\n").append(getString(R.string.driver_name, trip?.driver))
