@@ -8,12 +8,21 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.FirebaseAuthException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import edu.kmu.campustaxi.databinding.ActivityAuthBinding
 import edu.kmu.campustaxi.databinding.ActivityWelcomeBinding
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+
+private const val MIN_REGISTRATION_PASSWORD_LENGTH = 6
+private const val MAX_REGISTRATION_PASSWORD_LENGTH = 4096
 
 class AuthActivity : AppCompatActivity() {
     private enum class Form { SIGN_IN, REGISTER, RECOVERY }
@@ -92,63 +101,117 @@ class AuthActivity : AppCompatActivity() {
         }
 
         var busy = false
-        fun feedback(message: String, error: Boolean = false) {
-            binding.authStatus.text = message
-            binding.authStatus.isVisible = true
-            binding.authStatus.setBackgroundResource(
-                if (error) R.drawable.bg_campus_warning else R.drawable.bg_campus_mint
-            )
+        var registrationSubmitted = false
+        fun setSubmitting(submitting: Boolean) {
+            busy = submitting
+            binding.submit.isEnabled = !submitting
+            if (register) {
+                binding.email.isEnabled = !submitting
+                binding.password.isEnabled = !submitting
+                binding.confirmation.isEnabled = !submitting
+            }
         }
+
+        if (register) {
+            binding.emailBox.helperText = getString(R.string.register_email_hint)
+            binding.passwordBox.helperText = getString(
+                R.string.password_min_length, MIN_REGISTRATION_PASSWORD_LENGTH
+            )
+            binding.confirmationBox.helperText = getString(R.string.register_confirmation_hint)
+            binding.email.doAfterTextChanged { email ->
+                if (registrationSubmitted) {
+                    binding.emailBox.error = emailError(email.toString().trim())
+                    binding.authStatus.isVisible = false
+                }
+            }
+            binding.password.doAfterTextChanged { password ->
+                if (registrationSubmitted) {
+                    binding.passwordBox.error = registrationPasswordError(password.toString())
+                    binding.confirmationBox.error = confirmationError(
+                        password.toString(), binding.confirmation.text.toString()
+                    )
+                    binding.authStatus.isVisible = false
+                }
+            }
+            binding.confirmation.doAfterTextChanged { confirmation ->
+                if (registrationSubmitted) {
+                    binding.confirmationBox.error = confirmationError(
+                        binding.password.text.toString(), confirmation.toString()
+                    )
+                    binding.authStatus.isVisible = false
+                }
+            }
+        }
+
         binding.submit.setOnClickListener {
             if (busy) return@setOnClickListener
-            binding.emailBox.error = null
-            binding.passwordBox.error = null
-            binding.confirmationBox.error = null
             binding.authStatus.isVisible = false
             val email = binding.email.text.toString().trim()
             val password = binding.password.text.toString()
+            if (register) registrationSubmitted = true
+
+            binding.emailBox.error = emailError(email)
+            binding.passwordBox.error = when {
+                register -> registrationPasswordError(password)
+                !recovery && password.isEmpty() -> getString(R.string.password_required)
+                else -> null
+            }
+            binding.confirmationBox.error = if (register) {
+                confirmationError(password, binding.confirmation.text.toString())
+            } else null
+
+            val firstInvalidField = when {
+                binding.emailBox.error != null -> binding.email
+                binding.passwordBox.error != null -> binding.password
+                binding.confirmationBox.error != null -> binding.confirmation
+                else -> null
+            }
+            if (firstInvalidField != null) {
+                firstInvalidField.requestFocus()
+                return@setOnClickListener
+            }
+
             val configError = services.configError
-            when {
-                !Patterns.EMAIL_ADDRESS.matcher(email).matches() ->
-                    binding.emailBox.error = getString(R.string.invalid_email)
-                !recovery && password.isEmpty() ->
-                    binding.passwordBox.error = getString(R.string.password_required)
-                register && password != binding.confirmation.text.toString() ->
-                    binding.confirmationBox.error = getString(R.string.passwords_mismatch)
-                configError != null -> feedback(configError, error = true)
-                else -> lifecycleScope.launch {
-                    busy = true
-                    binding.submit.isEnabled = false
-                    feedback(getString(R.string.auth_wait))
-                    try {
-                        when (mode) {
-                            Form.RECOVERY -> {
-                                services.auth.sendPasswordResetEmail(email).await()
-                                feedback(getString(R.string.reset_feedback))
-                            }
-                            Form.REGISTER -> {
-                                services.auth.createUserWithEmailAndPassword(email, password).await()
-                                enter()
-                            }
-                            Form.SIGN_IN -> {
-                                services.auth.signInWithEmailAndPassword(email, password).await()
-                                emailPreference.edit().apply {
-                                    if (binding.rememberEmail.isChecked) putString("email", email) else remove("email")
-                                }.apply()
-                                enter()
-                            }
+            if (configError != null) {
+                showFeedback(binding, configError, error = true)
+                return@setOnClickListener
+            }
+
+            lifecycleScope.launch {
+                setSubmitting(true)
+                showFeedback(binding, getString(R.string.auth_wait))
+                val failure = try {
+                    when (mode) {
+                        Form.RECOVERY -> {
+                            services.auth.sendPasswordResetEmail(email).await()
+                            showFeedback(binding, getString(R.string.reset_feedback))
                         }
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        when (mode) {
-                            Form.RECOVERY -> feedback(getString(R.string.reset_feedback))
-                            Form.REGISTER -> feedback(getString(R.string.register_failed), error = true)
-                            Form.SIGN_IN -> feedback(getString(R.string.login_failed), error = true)
+                        Form.REGISTER -> {
+                            services.auth.createUserWithEmailAndPassword(email, password).await()
+                            enter()
                         }
-                    } finally {
-                        busy = false
-                        binding.submit.isEnabled = true
+                        Form.SIGN_IN -> {
+                            services.auth.signInWithEmailAndPassword(email, password).await()
+                            emailPreference.edit().apply {
+                                if (binding.rememberEmail.isChecked) putString("email", email) else remove("email")
+                            }.apply()
+                            enter()
+                        }
+                    }
+                    null
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    error
+                } finally {
+                    setSubmitting(false)
+                }
+
+                if (failure != null) {
+                    when (mode) {
+                        Form.RECOVERY -> showFeedback(binding, getString(R.string.reset_feedback))
+                        Form.REGISTER -> showRegistrationFailure(binding, failure)
+                        Form.SIGN_IN -> showFeedback(binding, getString(R.string.login_failed), error = true)
                     }
                 }
             }
@@ -169,5 +232,58 @@ class AuthActivity : AppCompatActivity() {
         setContentView(binding.root)
         systemBars(dark = false)
         binding.root.systemPadding()
+    }
+
+    private fun emailError(email: String): String? = when {
+        email.isEmpty() -> getString(R.string.email_required)
+        !Patterns.EMAIL_ADDRESS.matcher(email).matches() -> getString(R.string.invalid_email)
+        else -> null
+    }
+
+    private fun registrationPasswordError(password: String): String? = when {
+        password.isEmpty() -> getString(R.string.password_required)
+        password.length < MIN_REGISTRATION_PASSWORD_LENGTH ->
+            getString(R.string.password_min_length, MIN_REGISTRATION_PASSWORD_LENGTH)
+        password.length > MAX_REGISTRATION_PASSWORD_LENGTH ->
+            getString(R.string.password_max_length, MAX_REGISTRATION_PASSWORD_LENGTH)
+        else -> null
+    }
+
+    private fun confirmationError(password: String, confirmation: String): String? = when {
+        confirmation.isEmpty() -> getString(R.string.confirmation_required)
+        confirmation != password -> getString(R.string.passwords_mismatch)
+        else -> null
+    }
+
+    private fun showFeedback(binding: ActivityAuthBinding, message: String, error: Boolean = false) {
+        binding.authStatus.text = message
+        binding.authStatus.isVisible = true
+        binding.authStatus.setBackgroundResource(
+            if (error) R.drawable.bg_campus_warning else R.drawable.bg_campus_mint
+        )
+    }
+
+    private fun showRegistrationFailure(binding: ActivityAuthBinding, failure: Exception) {
+        binding.authStatus.isVisible = false
+        val code = (failure as? FirebaseAuthException)?.errorCode
+        when {
+            failure is FirebaseAuthUserCollisionException -> {
+                binding.emailBox.error = getString(R.string.register_email_unavailable)
+                binding.email.requestFocus()
+            }
+            code == "ERROR_INVALID_EMAIL" -> {
+                binding.emailBox.error = getString(R.string.invalid_email)
+                binding.email.requestFocus()
+            }
+            failure is FirebaseAuthWeakPasswordException || code == "ERROR_PASSWORD_DOES_NOT_MEET_REQUIREMENTS" -> {
+                binding.passwordBox.error = getString(R.string.register_password_policy)
+                binding.password.requestFocus()
+            }
+            failure is FirebaseNetworkException ->
+                showFeedback(binding, getString(R.string.register_network_error), error = true)
+            failure is FirebaseTooManyRequestsException ->
+                showFeedback(binding, getString(R.string.register_rate_limited), error = true)
+            else -> showFeedback(binding, getString(R.string.register_failed), error = true)
+        }
     }
 }
