@@ -42,6 +42,10 @@
             android:textIsSelectable="true"/>
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/largeText"
+            style="@style/Widget.Material3.CompoundButton.MaterialSwitch"
+            app:thumbTint="@android:color/white"
+            app:trackTint="@color/campus_switch_track"
+            app:trackDecorationTint="@android:color/transparent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"

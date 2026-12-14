@@ -114,6 +114,7 @@
     <string name="trip_searching">배차 대기</string>
     <string name="trip_assigned">배차 완료</string>
     <string name="trip_arriving">차량 도착 중</string>
+    <string name="trip_at_pickup">출발지 도착</string>
     <string name="trip_in_progress">운행 중</string>
     <string name="trip_cancelled">예약 취소</string>
     <string name="trip_no_drivers">배차 가능한 차량 없음</string>

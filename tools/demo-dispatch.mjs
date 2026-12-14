@@ -12,6 +12,7 @@ const approachDurationSeconds = 15;
 const boardingDelayMs = 3000;
 const journeyDurationSeconds = 20;
 const fares = { standard: 5400, large: 7400 };
+const searchingNote = '배차 가능한 데모 차량을 찾고 있습니다.';
 const assignedNote = '데모 차량이 출발했습니다.';
 const arrivedNote = '데모 차량이 출발지에 도착했습니다.';
 const drivingNote = '데모 차량이 목적지로 이동 중입니다.';
@@ -34,10 +35,14 @@ async function request(path, options = {}) {
     return response;
 }
 
-function nextTrip(current, rideId, cancelled, now) {
+function isSearching(trip) {
+    return trip?.status === 'SEARCHING' && trip.note === searchingNote;
+}
+
+function nextTrip(current, rideId, cancelled, now, ready) {
     const assigned = current?.status === 'ASSIGNED' && current.note === assignedNote;
     const arrived = current?.status === 'ARRIVING' && current.note === arrivedNote;
-    if (cancelled && (!current || assigned || arrived)) {
+    if (cancelled && (!current || isSearching(current) || assigned || arrived)) {
         return {
             status: 'CANCELLED',
             fareWon: 0,
@@ -48,15 +53,24 @@ function nextTrip(current, rideId, cancelled, now) {
     }
     if (!current) {
         return {
-            status: 'ASSIGNED',
+            status: 'SEARCHING',
             fareWon: fares[rideId],
-            driver: '데모 기사',
+            driver: '',
             updatedAt: 1,
+            note: searchingNote,
+        };
+    }
+    const updatedAt = current.updatedAt + 1;
+    if (isSearching(current) && ready) {
+        return {
+            ...current,
+            status: 'ASSIGNED',
+            driver: '데모 기사',
+            updatedAt,
             note: assignedNote,
             approach: { startedAtMs: now, durationSeconds: approachDurationSeconds },
         };
     }
-    const updatedAt = current.updatedAt + 1;
     if (assigned) {
         const timing = current.approach;
         if (!timing) {
@@ -82,11 +96,11 @@ function nextTrip(current, rideId, cancelled, now) {
     return null;
 }
 
-async function updateTrip(uid, id, rideId, cancelled, now) {
+async function updateTrip(uid, id, rideId, cancelled, now, ready) {
     const path = '/trips/' + encodeURIComponent(uid) + '/' + encodeURIComponent(id);
     const response = await request(path, { headers: { 'X-Firebase-ETag': 'true' } });
     const current = await response.json();
-    const trip = nextTrip(current, rideId, cancelled, now);
+    const trip = nextTrip(current, rideId, cancelled, now, ready);
     if (!trip) return;
 
     const etag = response.headers.get('etag');
@@ -114,10 +128,11 @@ async function run() {
                     const cancelled = Boolean(snapshot.cancellationRequests?.[uid]?.[id]);
                     const key = JSON.stringify([uid, id]);
                     const waitingSince = waiting.get(key) ?? now;
-                    if (!trip && !cancelled && now - waitingSince < dispatchDelay) {
-                        next.set(key, waitingSince);
-                    } else if (nextTrip(trip, booking.rideId, cancelled, now)) {
-                        await updateTrip(uid, id, booking.rideId, cancelled, now);
+                    // Keep the delay in the worker. The database revision is a counter, not a timestamp.
+                    if (!trip || isSearching(trip)) next.set(key, waitingSince);
+                    const ready = now - waitingSince >= dispatchDelay;
+                    if (nextTrip(trip, booking.rideId, cancelled, now, ready)) {
+                        await updateTrip(uid, id, booking.rideId, cancelled, now, ready);
                     }
                 }
             }

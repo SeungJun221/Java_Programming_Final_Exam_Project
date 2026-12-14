@@ -44,6 +44,7 @@ class BookFragment : Fragment() {
     private var map: MapLibreMap? = null
     private var lastMapState: Triple<Int, Int, List<Place>>? = null
     private var lastMessage: Int? = null
+    private var displayedRequest: String? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, saved: Bundle?): View {
         val context = requireContext()
@@ -159,6 +160,10 @@ class BookFragment : Fragment() {
             getString(R.string.classroom_demo) else getString(R.string.choose_stops_manually)
         if (b.pickup.selectedItemPosition != draft.pickup) b.pickup.setSelection(draft.pickup)
         if (b.destination.selectedItemPosition != draft.destination) b.destination.setSelection(draft.destination)
+        if (pending && displayedRequest != state.id) {
+            b.bookingScroll.post { if (binding === b) b.bookingScroll.scrollTo(0, 0) }
+        }
+        displayedRequest = state.id
         b.formFields.isVisible = !pending
         b.count.text = getString(R.string.passenger_count, draft.passengers)
         b.ride.text = getString(R.string.ride_selection, requireContext().rideName(rides[draft.ride].id))
@@ -219,7 +224,9 @@ class BookFragment : Fragment() {
                 if (!trip?.driver.isNullOrBlank()) append("\n").append(getString(R.string.driver_name, trip?.driver))
                 if (!trip?.note.isNullOrBlank()) append("\n").append(trip?.note)
                 append("\n\n").append(getString(R.string.request_id, state.id))
-                append("\n").append(getString(R.string.last_trip_status, requireContext().tripStatus(trip?.status)))
+                val status = if (trip?.status == "ARRIVING" && trip.approach != null)
+                    getString(R.string.trip_at_pickup) else requireContext().tripStatus(trip?.status)
+                append("\n").append(getString(R.string.last_trip_status, status))
             }
         }
         b.progress.isVisible = loadingRoute || submitting

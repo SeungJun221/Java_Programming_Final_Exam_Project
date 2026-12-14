@@ -152,8 +152,9 @@ class BookingModel(app: Application, private val saved: SavedStateHandle) : Andr
     fun pay(row: HistoryRow, fail: Boolean) {
         if (gson.fromJson(row.tripJson, Trip::class.java).status != "COMPLETED" || row.paid) return
         viewModelScope.launch {
-            if (fail) _state.update { it.copy(message=R.string.payment_failure_status) }
-            else { dao.pay(uid, row.id); _state.update { it.copy(message=R.string.payment_paid_status) } }
+            if (!fail) dao.pay(uid, row.id)
+            val message = if (fail) R.string.payment_failure_status else R.string.payment_paid_status
+            _state.update { if (it.id == row.id) it.copy(message = message) else it }
         }
     }
     fun large(enabled: Boolean) { viewModelScope.launch { services.saveLargeText(enabled) } }

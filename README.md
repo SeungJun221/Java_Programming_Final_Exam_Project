@@ -10,6 +10,8 @@
 
 [최종 제출 릴리스](https://github.com/SeungJun221/Java_Programming_Final_Exam_Project/releases/latest)에서 시연 APK, 화면 녹화, 소스 ZIP 및 검증 자료를 받을 수 있습니다.
 
+[한국어 자막 시연 영상](https://github.com/SeungJun221/Java_Programming_Final_Exam_Project/releases/latest/download/CampusTaxi-demo.mp4)은 왼쪽에 로컬 Firebase의 실제 변경 기록을, 오른쪽에 Android 앱 화면을 보여줍니다. 같은 요청 ID로 예약과 운행을 대조하고, 차량의 두 이동 구간, 모의 결제와 영수증, 취소 승인 및 계정별 이용 내역을 확인할 수 있습니다.
+
 ### Android Studio에서 열기
 
 이 저장소의 루트 폴더를 Android Studio에서 엽니다. Android SDK Platform 35를 설치하고 Gradle JDK로 JDK 17을 선택합니다. 패키지 이름은 `edu.kmu.campustaxi`이며, Gradle 8.9, Android Gradle Plugin 8.7.2, Kotlin 1.9.24와 최소 SDK 26을 사용합니다.
@@ -57,12 +59,20 @@ macOS나 Linux에서는 `npx --yes firebase-tools@14.27.0 emulators:start --proj
 
 1. 테스트 계정을 등록합니다. 서로 다른 두 지점을 선택하고 경로와 예상 요금을 확인한 뒤 예약을 요청합니다.
 2. **계정** 화면에서 사용자 UID를, **예약** 화면에서 요청 ID를 복사합니다. `bookingRequests/<uid>/<requestId>`에 필드 8개가 있는 요청 데이터가 저장되었는지 확인합니다.
-3. 로컬 자동 배차를 실행했다면 예약 접수 약 2초 뒤에 `ASSIGNED` 상태가 표시됩니다. 출발지 도착 후 약 3초 동안 정차한 뒤 목적지까지 이동합니다. 수업용 Firebase에서 직접 배차할 때는 `trips/<uid>/<requestId>`에 `status`, `fareWon`, `driver`, `updatedAt`, `note`를 추가합니다. 최초 상태는 `SEARCHING`, `updatedAt`은 `1`로 설정하고 기사 이름과 차량 요금(일반형 `5400`, 대형 `7400`)을 입력합니다.
+3. 로컬 자동 배차는 `SEARCHING`(1)으로 시작해서 약 2초 뒤 `ASSIGNED`(2)로 바뀝니다. 출발지 도착 후 약 3초 동안 정차한 뒤 목적지까지 이동합니다. 수업용 Firebase에서 직접 배차할 때는 `trips/<uid>/<requestId>`에 `status`, `fareWon`, `driver`, `updatedAt`, `note`를 추가합니다. 최초 상태는 `SEARCHING`, `updatedAt`은 `1`로 설정하고 기사 이름과 차량 요금(일반형 `5400`, 대형 `7400`)을 입력합니다.
 4. 로컬 자동 배차에서는 출발지 도착(`ARRIVING`), 목적지로 이동(`IN_PROGRESS`), 운행 완료(`COMPLETED`)가 차례대로 자동 반영됩니다. 수업용 Firebase에서 직접 배차할 때는 `ASSIGNED`, `ARRIVING`, `IN_PROGRESS`, `COMPLETED` 순서로 상태를 바꾸고, 단계마다 `updatedAt`과 `note`를 갱신합니다. **이용 내역**에서 운행 기록을 열어 모의 결제를 진행한 뒤 영수증을 다시 열어 확인합니다.
 5. 새로 예약한 건에서 **예약 취소**를 열어 **예약 유지**를 눌렀을 때 취소 요청이 생성되지 않는지 확인합니다. **취소 요청**을 누르면 `cancellationRequests/<uid>/<requestId>/reason`이 저장됩니다. 수동 배차에서는 운행 상태를 `CANCELLED`로 바꾸고 `updatedAt`을 증가시킵니다.
 6. 거절 시연은 `ARRIVING`에서 취소를 요청한 뒤 운행 상태를 `IN_PROGRESS`로 바꾸고 거절 사유를 `note`에 기록합니다. 차량 없음 시연은 새 요청을 `SEARCHING`에서 `NO_DRIVERS`로 변경합니다. 취소와 차량 없음 기록은 **기타 결과**에 표시됩니다.
 
-이용 내역은 Room으로 기기에 저장하며 로그인한 사용자의 UID별로 분리합니다. 예약 상태 글자 크기 설정은 DataStore에 저장합니다. 지도를 표시하려면 네트워크 연결이 필요합니다. [OpenStreetMap 지도 데이터 출처](https://www.openstreetmap.org/copyright)
+**수동 입력 순서**
+
+한 요청의 데이터 전체를 한 번에 저장하거나, 필드를 하나씩 편집할 때는 `note`와 `updatedAt`을 먼저 변경한 뒤 `status`를 마지막에 저장하세요. 앱은 종료 상태를 처음 수신한 시점의 기록을 보관합니다. `updatedAt`은 단계별로 증가하는 숫자입니다.
+
+**차량 이동 시뮬레이션**
+
+자동 배차에서는 `trips`에 구간별 시작 시각과 소요 시간을 기록합니다. 앱이 이 값으로 지도 위 차량 위치와 남은 시간을 계산합니다. 출발지까지 약 15초(`approach`), 출발지 정차 약 3초(`ARRIVING`, 3), 목적지까지 약 20초(`journey`, `IN_PROGRESS`, 4)를 거쳐 `COMPLETED`(5)가 됩니다. 실제 GPS는 수집하지 않습니다. 수동 배차는 PDF의 기본 필드 5개만으로 동작합니다.
+
+모의 결제 여부와 이용 내역은 Room으로 기기에 저장하며 로그인한 사용자의 UID별로 분리합니다. 예약 상태 글자 크기 설정은 DataStore에 저장합니다. 지도를 표시하려면 네트워크 연결이 필요합니다. [OpenStreetMap 지도 데이터 출처](https://www.openstreetmap.org/copyright)
 
 ### 검증 환경
 
@@ -77,6 +87,8 @@ Campus Taxi is a Kotlin and XML Android capstone for the Keimyung University Seo
 ### Final submission
 
 Download the demo APK, screen recording, source archive and verification materials from the [final submission release](https://github.com/SeungJun221/Java_Programming_Final_Exam_Project/releases/latest).
+
+The [Korean-captioned demo](https://github.com/SeungJun221/Java_Programming_Final_Exam_Project/releases/latest/download/CampusTaxi-demo.mp4) pairs actual local Firebase events on the left with the Android recording on the right. Follow the same request ID through dispatch, both vehicle movements, simulated payment, receipt reopening, accepted cancellation and account switching.
 
 ### Open in Android Studio
 
@@ -125,12 +137,20 @@ On macOS or Linux use `npx --yes firebase-tools@14.27.0 emulators:start --projec
 
 1. Register a test account. Choose two different stops, preview the route and review the estimate. Request the ride.
 2. Copy the UID from **계정** (Account) and the request ID from **예약** (Book). Confirm an eight-field object exists under `bookingRequests/<uid>/<requestId>`.
-3. With local dispatch running, the ride shows `ASSIGNED` about two seconds after receipt. It pauses about three seconds at pickup before departing for the destination. To dispatch manually with classroom Firebase, add `status`, `fareWon`, `driver`, `updatedAt`, and `note` under `trips/<uid>/<requestId>`. Start with `SEARCHING`, revision `1`, a driver name, and a fare of `5400` for Standard or `7400` for Large.
+3. Local dispatch starts at `SEARCHING` (1) and changes to `ASSIGNED` (2) after about two seconds. It pauses about three seconds at pickup before departing for the destination. To dispatch manually with classroom Firebase, add `status`, `fareWon`, `driver`, `updatedAt`, and `note` under `trips/<uid>/<requestId>`. Start with `SEARCHING`, revision `1`, a driver name, and a fare of `5400` for Standard or `7400` for Large.
 4. Local dispatch advances through `ARRIVING`, `IN_PROGRESS` and `COMPLETED` automatically. For manual dispatch in classroom Firebase, advance through `ASSIGNED`, `ARRIVING`, `IN_PROGRESS` and `COMPLETED`. Increase `updatedAt` by one and update the note for each step. In **이용 내역** (Activity), open the record to simulate payment and reopen the receipt.
 5. Open **예약 취소** (Cancel ride) on a new booking. Verify that **예약 유지** (Keep ride) leaves no cancellation request. Choose **취소 요청** (Request cancellation) and check `cancellationRequests/<uid>/<requestId>/reason`. In manual dispatch, set the trip to `CANCELLED` and increase its revision.
 6. To demonstrate rejection, request cancellation in `ARRIVING`, advance to `IN_PROGRESS`, and record the rejection in `note`. On a fresh `SEARCHING` trip, use `NO_DRIVERS` to demonstrate no availability. Cancelled and no-driver trips appear under **기타 결과** (Other outcomes).
 
-History is stored on the device with Room and scoped to the signed-in UID. The larger booking status preference is stored with DataStore. The interactive basemap requires network access. Map data is provided by [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+**Manual edits**
+
+Write the entire trip at its request ID in one operation or update `note` and `updatedAt` before saving `status` last. The app keeps the first terminal snapshot it receives. The revision counter increments at each step.
+
+**Vehicle simulation**
+
+Local dispatch writes the start and duration of each leg under `trips`. The app calculates marker positions and countdowns from these values without collecting GPS data. The taxi approaches for about 15 seconds (`approach`), waits for about three seconds (`ARRIVING`, 3), then travels for about 20 seconds (`journey`, `IN_PROGRESS`, 4) before reaching `COMPLETED` (5). Manual dispatch works with the five fields in the PDF.
+
+History and simulated payment status are stored on the device with Room and scoped to the signed-in UID. The larger booking status preference is stored with DataStore. The interactive basemap requires network access. Map data is provided by [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
 ### Verification environment
 
