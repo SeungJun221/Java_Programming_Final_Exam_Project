@@ -17,6 +17,13 @@ import retrofit2.http.*
 import retrofit2.http.Query
 import java.io.IOException
 interface BookingApi {
+    @GET("cancellationRequests/{uid}/{id}.json")
+    suspend fun cancellation(@Path("uid") uid: String, @Path("id") id: String,
+        @Query("auth") token: String, @Query("ns") namespace: String): Response<Map<String, String>>
+    @PUT("cancellationRequests/{uid}/{id}.json")
+    suspend fun requestCancellation(@Path("uid") uid: String, @Path("id") id: String,
+        @Query("auth") token: String, @Query("ns") namespace: String,
+        @Body body: Map<String, String>): Map<String, String>
     @GET("trips/{uid}/{id}.json")
     suspend fun trip(@Path("uid") uid: String, @Path("id") id: String,
         @Query("auth") token: String, @Query("ns") namespace: String): Response<Trip>
@@ -94,9 +101,18 @@ class Cloud(
     }
 
     suspend fun cancel(uid: String, id: String) {
-        token(uid)
+        val token = token(uid)
+        val request = mapOf("reason" to "Passenger requested cancellation")
+        if (namespace != null) {
+            // Local WebSocket connections can stall after the emulator goes offline.
+            // Reconcile the original request ID over the same REST path as local bookings.
+            val existing = api.cancellation(uid, id, token, namespace)
+            if (!existing.isSuccessful) throw HttpException(existing)
+            if (existing.body() == null) api.requestCancellation(uid, id, token, namespace, request)
+            return
+        }
         val ref = database.getReference("cancellationRequests").child(uid).child(id)
         val existing = ref.get().await()
-        if (!existing.exists()) ref.setValue(mapOf("reason" to "Passenger requested cancellation")).await()
+        if (!existing.exists()) ref.setValue(request).await()
     }
 }

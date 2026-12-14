@@ -125,7 +125,7 @@ class BookingModel(app: Application, private val saved: SavedStateHandle) : Andr
         val id = s.id ?: return
         if (s.busy || !canCancel(s.trip?.status ?: "SEARCHING")) return
         viewModelScope.launch {
-            _state.update { it.copy(busy=true) }
+            _state.update { it.copy(busy = true, message = R.string.sending_cancellation) }
             try {
                 services.cloud.cancel(uid, id)
                 _state.update { it.copy(message=R.string.cancel_submitted) }

@@ -194,6 +194,7 @@ class BookFragment : Fragment() {
         })
         b.statusTitle.text = when {
             loadingRoute -> getString(R.string.search_route)
+            submitting && state.message == R.string.sending_cancellation -> getString(R.string.request_cancellation)
             submitting -> getString(R.string.sending_request)
             noRoute -> getString(R.string.no_route_heading)
             interrupted -> getString(R.string.connection_interrupted)
